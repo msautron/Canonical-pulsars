@@ -12,11 +12,13 @@ See `requirements.txt` which contains all the libraries and their version for th
 # User guide
 
 This code generates a synthetic population of normal pulsars, considering radio, gamma-ray emission and thermal X-ray emission from two antipodal hot spots. If you download this repository, you are comparing the simulation to the detection made by Parkes, FAST and Fermi/LAT. 
+
 This branch is designed to work specifically on Kairos (HPC Occitanie), with GPU. You will need to go to the drive to get the temperature map of the sky obtained by Remazeilles 2014 at 408 MHz, the fits containing the sky coverage of Chandra and XMM-Newtonn, a file containing anisotropy factor depending on the geometry (J.Pétri work's), the 3PC data, the files to compare the simulation to and reference files for a synthetic population from which we can search the parameters with SBI: https://drive.google.com/drive/folders/1g5Z820uUpipQSCmaCKylrhwtkVzcgv_w?usp=sharing
 
 ## Compilation 
 
 Use sbatch run_HPC.slurm to compile, execute the code and generate the plots ! (the plots will go in the folder $WORK/data_cano_pop)
+
 Use sbatch run_HPC_sbi.slurm to execute the code that will run SBI for the population, you need to choose beforehand in run_sbi_func.py if you want to run a bunch of simulations and store the data or if you want to verify the inference. 
 
 ## Description of the code
