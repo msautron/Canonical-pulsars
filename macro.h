@@ -11,6 +11,7 @@
 
 struct func_params{
 
+	double *Lgamma; //Stores the gamma luminosity
 	double M_for_K; //Mass of neutron stars used for the computation of compactness
 	double R_for_K; //Radius of neutron stars used for the computation of compactness
 	double A_propto; //Factor for relation between T and P, Pdot <<north>>

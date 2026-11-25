@@ -26,6 +26,9 @@ B0=3.2e15 #constant to compute the surface magnetic field of the observations
 P_selected,Pdot_selected=[],[]
 #B_init=[]
 
+#Where is the data
+path_data="/work/p19056/p19056strn/data_cano_pop/"
+
 #Put the data at the right place
 var,var2='',''
 reg_1=re.compile("-*.{12}[|]{1}")
@@ -36,50 +39,53 @@ reg_5=re.compile("-*\d{1}[.]\d{6}[eE]*[+-]*\d{2}")
 reg_6=re.compile("-?\d+[.]\d+")
 reg_survey=re.compile(r"\b(?!NULL\b)[\w,]{3,}\b")
 
-with open("fast_fermi_pmps.txt","r") as f:
+with open(f"{path_data}fast_fermi_pmps.txt","r") as f:
     data2=re.findall(reg_3,f.read())
 
-with open("fast_fermi_pmps.txt","r") as f:
+with open(f"{path_data}fast_fermi_pmps.txt","r") as f:
     data_survey=re.findall(reg_survey,f.read())
 
-with open("w10_gl_gb.txt","r") as f:
+with open(f"{path_data}w10_gl_gb.txt","r") as f:
     data_gl_gb_w10_ATNF=re.findall(reg_6,f.read())
 
-with open("P_Pdot_positions.txt","r") as f:
+with open(f"{path_data}P_Pdot_positions.txt","r") as f:
     data=re.findall(reg_1,f.read())
 
-with open("P_Pdot_positions.txt","r") as f:
+with open(f"{path_data}P_Pdot_positions.txt","r") as f:
     data_type=re.findall(reg_2,f.read())
 
-with open("Fg_flux.txt","r") as f:
+with open(f"{path_data}Fg_flux.txt","r") as f:
     fg_data=re.findall(reg_4,f.read())
 
-with open("gamma_peak_sep.txt","r") as f:
+with open(f"{path_data}gamma_peak_sep.txt","r") as f:
     g_peak_sep_data=re.findall(reg_4,f.read())
 
-with open("nb_orbit.txt","r") as f:
+with open(f"{path_data}nb_orbit.txt","r") as f:
     nb_orbit_data=re.findall(reg_4,f.read())
 
-with open("wint.txt","r") as f:
+with open(f"{path_data}wint.txt","r") as f:
     data_wint=re.findall(reg_5,f.read())
 
-with open("xi_rho_data.txt","r") as f:
+with open(f"{path_data}xi_rho_data.txt","r") as f:
     xi_rho_data=re.findall(reg_5,f.read())
 
-with open("wr.txt","r") as f:
+with open(f"{path_data}wr.txt","r") as f:
     data_wr=re.findall(reg_5,f.read())
 
-with open("init_P_B.txt","r") as f:
+with open(f"{path_data}init_P_B.txt","r") as f:
     init_P_B=re.findall(reg_5,f.read())
 
-df=pd.read_excel('3PC_Catalog_20230803.xls')
+with open(f"{path_data}Lgamma.txt","r") as f:
+    Lgamma_saved=re.findall(reg_4,f.read())
+
+df=pd.read_excel(f'{path_data}3PC_Catalog_20230803.xls')
 data_3PC=Table.from_pandas(df)
 
 #Data Alex
-alpha_tab=pd.read_csv("alpha_vs_aligntime_alex.csv")
-rho_tab=pd.read_csv("rho_vs_P_alex.csv")
+#alpha_tab=pd.read_csv(f"{path_data}alpha_vs_aligntime_alex.csv")
+#rho_tab=pd.read_csv(f"{path_data}rho_vs_P_alex.csv")
 
-tc_alex_sample=((alpha_tab['Period(s)'])/(2*alpha_tab['Pdot']))/(365*24*3600)
+#tc_alex_sample=((alpha_tab['Period(s)'])/(2*alpha_tab['Pdot']))/(365*24*3600)
 
 #Get the flux from the 3PC catalog for the canonical pulsars
 flux_3PC_cano,g_peak_sep_obs=[],[]
@@ -103,6 +109,11 @@ print(f'Number of gamma MSP in 3PC : {count_msp_g}')
 Fg_flux=[]
 for i in range(int(len(fg_data))):
     Fg_flux.append(float(fg_data[i]))
+
+#Get the Lgamma data
+Lgamma_saved2=[]
+for i in range(int(len(Lgamma_saved))):
+    Lgamma_saved2.append(float(Lgamma_saved[i])*1e7) #In erg/s
 
 #Get the data about the gamma-ray peak separation
 g_peak_sep_sim=[]
@@ -143,7 +154,7 @@ for i in range(int(len(init_P_B)/2)):
     P0_sim.append(float(init_P_B[2*i+1]))
 
 #Get data from 3PC and filter the MSPs
-df=pd.read_excel('3PC_Catalog_20230803.xls')
+df=pd.read_excel(f'{path_data}3PC_Catalog_20230803.xls')
 data_3PC=Table.from_pandas(df)
 data_3PC['B_S']=pd.to_numeric(data_3PC['B_S'],errors='coerce')
 mask=(data_3PC['B_S'] > 6e10) & (data_3PC['B_S'] < 4.4e13)
@@ -252,7 +263,7 @@ for i in range(len(type_pulsar_obs2)):
         longitude5+=[longitude2[i]]
         w10_rg+=[(float(w10_atnf2[i])*(1e-3)*(360/P2[i]))%360]
 
-with open("info_supp_obs.txt","w") as f:
+with open(f"{path_data}info_supp_obs.txt","w") as f:
     f.write(f'{len(P3)}\n')
 print(f'Number of observed radio pulsars (FAST GPPS + PMPS): {len(P3)}')
 print(f'Number of observed gamma pulsars (Fermi): {len(P4)}')
@@ -393,9 +404,9 @@ for i in range(len(cos_alpha)):
     tau_MHD_align0.append(np.log10(((Inertia*mu_0*c_light**3*P0_sim[i]**2*np.sin(al0*np.pi/180)**2)/(16*np.pi**3*R_NS**6*B0_sim[i]**2*np.cos(al0*np.pi/180)**4))/(365*24*3600))) #in yr + logscale
     tau_MHD_align.append(np.log10(((Inertia*mu_0*c_light**3*P[i]**2*np.sin(al*np.pi/180)**2)/(16*np.pi**3*R_NS**6*Bf[i]**2*np.cos(al*np.pi/180)**4))/(365*24*3600))) #in yr + logscale
 
-tau_MHD_alex_sample=((Inertia*mu_0*c_light**3*alpha_tab['Period(s)']**2*np.sin(alpha_tab['Alpha(deg)']*np.pi/180)**2)/(16*np.pi**3*R_NS**6*(((Inertia*mu_0*c_light**3)/(16*np.pi**3*R_NS**6*(1+np.sin(alpha_tab['Alpha(deg)']*np.pi/180)**2)))*alpha_tab['Period(s)']*alpha_tab['Pdot'])**1*np.cos(alpha_tab['Alpha(deg)']*np.pi/180)**4))/(365*24*3600)
-ratio_tc_tau_MHD_alex=tc_alex_sample/tau_MHD_alex_sample
-ratio_tau_MHD_tc_alex=tau_MHD_alex_sample/tc_alex_sample
+#tau_MHD_alex_sample=((Inertia*mu_0*c_light**3*alpha_tab['Period(s)']**2*np.sin(alpha_tab['Alpha(deg)']*np.pi/180)**2)/(16*np.pi**3*R_NS**6*(((Inertia*mu_0*c_light**3)/(16*np.pi**3*R_NS**6*(1+np.sin(alpha_tab['Alpha(deg)']*np.pi/180)**2)))*alpha_tab['Period(s)']*alpha_tab['Pdot'])**1*np.cos(alpha_tab['Alpha(deg)']*np.pi/180)**4))/(365*24*3600)
+#ratio_tc_tau_MHD_alex=tc_alex_sample/tau_MHD_alex_sample
+#ratio_tau_MHD_tc_alex=tau_MHD_alex_sample/tc_alex_sample
 
 for i in range(len(age)):
     tc_tau.append((charac_age[i])/(10**tau_MHD_align[i])) #Ratio age/tau_MHD_align
@@ -726,7 +737,7 @@ plt.plot(bin_edges_3[1:], cdf3, marker='o', linestyle='-',label='ATNF data')
 plt.xlabel('Log(P) (P in s)')
 plt.ylabel('CDF of Log(P)')
 plt.legend()
-plt.savefig('CDF_log_P.png')
+plt.savefig(f'{path_data}CDF_log_P.png')
 plt.close()
 
 #Plot the CDF of log(P_dot)
@@ -735,7 +746,7 @@ plt.plot(bin_edges_4[1:], cdf4, marker='o', linestyle='-',label='ATNF data')
 plt.xlabel('Log(Pdot) (Pdot in s.s^-1)')
 plt.ylabel('CDF of Log(Pdot)')
 plt.legend()
-plt.savefig('CDF_log_Pdot.png')
+plt.savefig(f'{path_data}CDF_log_Pdot.png')
 plt.close()
 
 condition = [Pdot2 < Pdot3 for Pdot2, Pdot3 in zip(Pdot_line2,Pdot_line3)]
@@ -777,7 +788,7 @@ plt.xscale('log')
 #plt.title("Spin period derivative - Spin period diagram for radio pulsars only")
 plt.xlabel(r'$P$ (s)')
 plt.ylabel(r'$\dot{P} \ (s.s^{-1})$')
-plt.savefig('P_Pdot_plot_selected.pdf',dpi=300)
+plt.savefig(f'{path_data}P_Pdot_plot_selected.pdf',dpi=300)
 plt.close()
 
 #P-Pdot plot all pulsars
@@ -826,7 +837,7 @@ plt.xscale('log')
 plt.xlabel(r'$P$ (s)')
 plt.ylabel(r'$\dot{P} \ (s.s^{-1})$')
 plt.legend(loc='lower right',fontsize='x-small')
-plt.savefig('P_Pdot_plot.pdf',dpi=300)
+plt.savefig(f'{path_data}P_Pdot_plot.pdf',dpi=300)
 plt.close()
 
 #2D histogram P-Pdot
@@ -839,7 +850,7 @@ plt.colorbar()
 #plt.gca().set_aspect('equal')
 plt.xlabel(r'Log $P$ ($P$ in s)')
 plt.ylabel(r'Log $\dot{P}$ ($\ \dot{P}$ in $s.s^{-1})$')
-plt.savefig('2D P_Pdot_plot_sim.pdf',dpi=300)
+plt.savefig(f'{path_data}2D P_Pdot_plot_sim.pdf',dpi=300)
 plt.close()
 
 #2D histogram P-Pdot
@@ -852,7 +863,7 @@ plt.colorbar()
 #plt.gca().set_aspect('equal')
 plt.xlabel(r'Log $P$ ($P$ in s)')
 plt.ylabel(r'Log $\dot{P}$ ($\ \dot{P}$ in $s.s^{-1})$')
-plt.savefig('2D P_Pdot_plot_obs.pdf',dpi=300)
+plt.savefig(f'{path_data}2D P_Pdot_plot_obs.pdf',dpi=300)
 plt.close()
 
 #2D histogram P-Pdot
@@ -865,7 +876,7 @@ plt.colorbar()
 #plt.gca().set_aspect('equal')
 plt.xlabel(r'Log $P$ ($P$ in s)')
 plt.ylabel(r'Log $\dot{P}$ ($\ \dot{P}$ in $s.s^{-1})$')
-plt.savefig('2D P_Pdot_plot.pdf',dpi=300)
+plt.savefig(f'{path_data}2D P_Pdot_plot.pdf',dpi=300)
 plt.close()
 
 #P-Pdot plot radio pulsars only 
@@ -903,7 +914,7 @@ plt.yscale('log')
 plt.xscale('log')
 plt.xlabel(r'$P$ (s)')
 plt.ylabel(r'$\dot{P} \ (s.s^{-1})$')
-plt.savefig('P_Pdot_plot_r.pdf')
+plt.savefig(f'{path_data}P_Pdot_plot_r.pdf')
 plt.close()
 
 #P-Pdot plot gamma pulsars only
@@ -940,7 +951,7 @@ plt.xscale('log')
 plt.legend()
 plt.xlabel(r'$P$ (s)')
 plt.ylabel(r'$\dot{P} \ (s.s^{-1})$')
-plt.savefig('P_Pdot_plot_gonly.pdf',dpi=300)
+plt.savefig(f'{path_data}P_Pdot_plot_gonly.pdf',dpi=300)
 plt.close()
 
 #P-Pdot plot radio gamma pulsars
@@ -977,7 +988,7 @@ plt.xscale('log')
 plt.legend()
 plt.xlabel(r'$P$ (s)')
 plt.ylabel(r'$\dot{P} \ (s.s^{-1})$')
-plt.savefig('P_Pdot_plot_rg.pdf')
+plt.savefig(f'{path_data}P_Pdot_plot_rg.pdf')
 plt.close()
 
 #Positions plot
@@ -990,7 +1001,7 @@ plt.ylim(-20,20)
 plt.xlabel('x (kpc)')
 plt.ylabel('y (kpc)')
 plt.legend(fontsize='small')
-plt.savefig('Positions_detected_pulsars.pdf',dpi=300)
+plt.savefig(f'{path_data}Positions_detected_pulsars.pdf',dpi=300)
 plt.close()
 
 #Distance histogram
@@ -1001,7 +1012,7 @@ plt.legend()
 plt.yscale('log')
 plt.xlabel('d (kpc)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_dist.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_dist.pdf',dpi=300)
 plt.close()
 
 #Age histogram (charac age OBS VS real age SIM)
@@ -1011,7 +1022,7 @@ plt.hist(log_agea,bins=20,range=(1,11),edgecolor='blue',color='blue',alpha=1,lab
 plt.legend()
 plt.xlabel('Log(age) (age in yr)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_age.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_age.pdf',dpi=300)
 plt.close()
 
 #Age histogram (charac age OBS VS charac age SIM)
@@ -1021,7 +1032,7 @@ plt.hist(log_agea,bins=20,range=(1,11),edgecolor='blue',color='blue',alpha=1,lab
 plt.legend()
 plt.xlabel('Log(age) (age in yr)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_age_both_charac.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_age_both_charac.pdf',dpi=300)
 plt.close()
 
 #Longitude
@@ -1032,7 +1043,7 @@ plt.hist(longitude,bins=20,range=(0,360),edgecolor='red',color='red',alpha=1,lab
 plt.legend()
 plt.xlabel('Longitude in degrees')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_longitude.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_longitude.pdf',dpi=300)
 plt.close()
 
 #Latitude histogram
@@ -1043,7 +1054,7 @@ plt.yscale('log')
 plt.legend()
 plt.xlabel('Latitude in degrees')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_latitude.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_latitude.pdf',dpi=300)
 plt.close()
 
 #Log(P) histogram
@@ -1053,7 +1064,7 @@ plt.hist(log_Pa,bins=20,range=(-2,1.5),edgecolor='blue',color='blue',alpha=1,lab
 plt.legend()
 plt.xlabel(r'Log($P$) ($P$ in s)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_period.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_period.pdf',dpi=300)
 plt.close()
 
 #Log(P_dot) histogram
@@ -1063,7 +1074,7 @@ plt.hist(log_P_dota,bins=20,range=(-20,-10),edgecolor='blue',color='blue',alpha=
 plt.legend()
 plt.xlabel(r'Log ($\dot{P}$) ($\ \dot{P}$ in $s.s^{-1})$')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_pdot.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_pdot.pdf',dpi=300)
 plt.close()
 
 #cos(alpha0) and cos(alpha) histogram
@@ -1073,7 +1084,7 @@ plt.hist(cos_alpha0,bins=20,range=(-1,1),edgecolor='blue',color='blue',alpha=0.5
 plt.legend()
 plt.xlabel(r'cos($\chi$) and cos($\chi_0$)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_cosalpha.pdf')
+plt.savefig(f'{path_data}histo_cosalpha.pdf')
 plt.close()
 
 #Period of old pulsars : histogram
@@ -1082,7 +1093,7 @@ plt.hist(P_old,bins=20,range=(-2,1.5),edgecolor='black',color='red',alpha=0.5,la
 plt.legend()
 plt.xlabel(r'Log($P$) ($P$ in s)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_period_old.pdf')
+plt.savefig(f'{path_data}histo_period_old.pdf')
 plt.close()
 
 #Relative error between B(P,Pdot) and Bf the decaying magnetic field
@@ -1091,7 +1102,7 @@ plt.hist(err_rel_B,bins=20,range=(0,0.01),edgecolor='black',color='red',alpha=0.
 plt.legend()
 plt.xlabel(r'Relative error between the magnetic field computed with decay or with $P$ and $\dot{P}$')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_err_B.pdf')
+plt.savefig(f'{path_data}histo_err_B.pdf')
 plt.close()
 
 #Velocities
@@ -1100,7 +1111,7 @@ plt.hist(v_norm,bins=20,range=(0,1000),edgecolor='black',color='red',alpha=0.5,l
 plt.legend()
 plt.xlabel('Velocities of the pulsars in km/s')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_velocities.pdf')
+plt.savefig(f'{path_data}histo_velocities.pdf')
 plt.close()
 
 #Comparison between Bfield computed with the decay and with P and Pdot
@@ -1110,7 +1121,7 @@ plt.hist(B_ppdot,bins=20,range=(1e6,1.5e8),edgecolor='black',color='blue',alpha=
 plt.legend()
 plt.xlabel('Magnetic field (B in Tesla)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_Bfield.pdf')
+plt.savefig(f'{path_data}histo_Bfield.pdf')
 plt.close()
 
 #Spin-velocity angles histogram
@@ -1120,7 +1131,7 @@ plt.legend()
 plt.xlabel('spin-velocity angle in degrees')
 plt.ylabel('Number of pulsars')
 plt.yscale('log')
-plt.savefig('histo_spinvelangle.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_spinvelangle.pdf',dpi=300)
 plt.close()
 
 #Spin-velocity angle (old pulsars) histogram
@@ -1129,7 +1140,7 @@ plt.hist(PA_old,bins=20,range=(0,180),edgecolor='red',color='red',alpha=1,label=
 plt.legend()
 plt.xlabel('spin-velocity angle in degrees for pulsars older than 10 Myr')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_spinvelangle_old.pdf')
+plt.savefig(f'{path_data}histo_spinvelangle_old.pdf')
 plt.close()
 
 #Spin-velocity angle (young pulsars) histogram
@@ -1139,7 +1150,7 @@ plt.legend()
 plt.yscale('log')
 plt.xlabel('spin-velocity angle in degrees for pulsars younger than 10 Myr')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_spinvelangle_young.pdf')
+plt.savefig(f'{path_data}histo_spinvelangle_young.pdf')
 plt.close()
 
 #Spin-velocity angle (young pulsars and old) histogram
@@ -1150,7 +1161,7 @@ plt.legend()
 plt.yscale('log')
 plt.xlabel('spin-velocity angle in degrees')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_spinvelangle_young_and_old.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_spinvelangle_young_and_old.pdf',dpi=300)
 plt.close()
 
 #Plot age=f(spin-vel angle)
@@ -1163,7 +1174,7 @@ plt.ylim(0,12)
 plt.xlabel('Spin-velocity angle in degrees')
 plt.ylabel('Log(age) in yr')
 plt.legend()
-plt.savefig('spin_vel_age_plot.pdf')
+plt.savefig(f'{path_data}spin_vel_age_plot.pdf')
 plt.close()
 
 #Initial velocities
@@ -1172,7 +1183,7 @@ plt.hist(v0_norm,bins=20,range=(0,1000),edgecolor='black',color='red',alpha=0.5,
 plt.legend()
 plt.xlabel('Birth kick velocities of the pulsars in km/s')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_BK_velocities.pdf')
+plt.savefig(f'{path_data}histo_BK_velocities.pdf')
 plt.close()
 
 for i in range(len(age)):
@@ -1190,7 +1201,7 @@ plt.ylabel('Number of orbits in the Galaxy')
 plt.legend()
 cbar=plt.colorbar(scatter)
 cbar.set_label('Age (yr)')
-plt.savefig('spinvel_orbit_plot.pdf',dpi=300)
+plt.savefig(f'{path_data}spinvel_orbit_plot.pdf',dpi=300)
 plt.close()
 
 #Plot spin-vel angle=f(v_init)
@@ -1203,7 +1214,7 @@ plt.ylabel('Number of orbits in the Galaxy')
 cbar=plt.colorbar(scatter)
 cbar.set_label('Initial velocity (km/s)')
 plt.legend()
-plt.savefig('spinvel_init_vel_plot.pdf',dpi=300)
+plt.savefig(f'{path_data}spinvel_init_vel_plot.pdf',dpi=300)
 plt.close()
 
 Fg_flux_log=[]
@@ -1222,7 +1233,7 @@ plt.legend()
 plt.yscale('log')
 plt.xlabel(r'Gamma-ray flux in log space (W.m$^{-2}$)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_fgamma.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_fgamma.pdf',dpi=300)
 plt.close()
 
 #Comparison gamma-ray peak separation 3PC and simulation
@@ -1233,7 +1244,7 @@ plt.legend()
 #plt.yscale('log')
 plt.xlabel(r'Gamma-ray peak separation')
 plt.ylabel('p.d.f')
-plt.savefig('histo_gpeaksep.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_gpeaksep.pdf',dpi=300)
 plt.close()
 
 #KS_test=kstest(g_peak_sep_sim,g_peak_sep_obs)
@@ -1251,7 +1262,7 @@ plt.hist(rho_g,bins=20,range=(0,30),edgecolor='green',color='green',alpha=0.5,la
 plt.legend()
 plt.xlabel(r'$\rho$ (°)')
 plt.ylabel('Number of pulsars')
-plt.savefig('rho_sim.pdf',dpi=300)
+plt.savefig(f'{path_data}rho_sim.pdf',dpi=300)
 plt.close()
 
 #Longitude
@@ -1262,7 +1273,7 @@ plt.legend()
 plt.yscale('log')
 plt.xlabel('Longitude in °')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_longitude.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_longitude.pdf',dpi=300)
 plt.close()
 
 #Zeta=f(chi) all
@@ -1275,7 +1286,7 @@ plt.legend(fontsize='small')
 plt.xlabel(r'$\chi$ in °')
 plt.xlim(0,90)
 plt.ylim(0,90)
-plt.savefig('zeta_chi_all.pdf',dpi=300)
+plt.savefig(f'{path_data}zeta_chi_all.pdf',dpi=300)
 plt.close()
 
 #For w_r with ISM+instrument effects
@@ -1342,20 +1353,20 @@ reglinyminus3 = 10**(a_wr3 * np.log10(reglinx3) + b_wrminus3)
 #print(len(w10_combined_filtered))
 #print(len(w_geometry_r_or_rg))
 
-with open("info_supp.txt", "a") as f:
+with open(f"{path_data}info_supp.txt", "a") as f:
     if (len(P_r_or_rg2)>=2 and len(w_geometry_r_or_rg2)>=2):
         f.write(f'{a_wr2}\n')
     else:
         f.write('0\n')
 
-with open("info_supp_obs.txt","a") as f:
+with open(f"{path_data}info_supp_obs.txt","a") as f:
     f.write(f'{a_wr3}\n')
 
 #f(log(wr))=logP
 plt.figure(34)
-#plt.scatter(P_r_or_rg,wr_r_or_rg,c='green',marker='o',s=5,label='Simulation with ISM and instrumental effect')
+plt.scatter(P_r_or_rg,wr_r_or_rg,c='green',marker='o',s=5,label='Simulation with ISM and instrumental effect')
 plt.scatter(P_r_or_rg2,w_geometry_r_or_rg2,c='red',marker='o',s=5,label='Simulation (geometry only)')
-#plt.plot(reglinx,regliny,linestyle='-',label=r'$\log$($w_r$) = (%.2f$\pm%.2f$) $\log(P)$ + (%.2f$\pm$%.2f)' % (a_wr,std_err, b_wr,std_err_b),c='green')
+plt.plot(reglinx,regliny,linestyle='-',label=r'$\log$($w_r$) = (%.2f$\pm%.2f$) $\log(P)$ + (%.2f$\pm$%.2f)' % (a_wr,std_err, b_wr,std_err_b),c='green')
 if (len(P_r_or_rg2)>=2 and len(w_geometry_r_or_rg2)>=2):
     plt.plot(reglinx2,regliny2,linestyle='-',label=r'$\log$($w_r$) = (%.2f$\pm$%.2f) $\log(P)$ + (%.2f$\pm$%.2f) ' % (a_wr2,std_err2,b_wr2,std_err_b2),c='red')
 plt.scatter(P3,w10_r,c='blue',marker='o',s=5)
@@ -1370,7 +1381,7 @@ plt.yscale('log')
 plt.ylabel(r'$w_r$ (°)')
 plt.xlabel(r'$P$ (s)')
 plt.legend(fontsize='small')
-plt.savefig('wr_P_plot.pdf',dpi=300)
+plt.savefig(f'{path_data}wr_P_plot.pdf',dpi=300)
 plt.close()
 
 #Zeta=f(chi) eliminated
@@ -1384,7 +1395,7 @@ plt.legend(fontsize='small')
 plt.xlabel(r'$\chi$ in °')
 plt.xlim(0,90)
 plt.ylim(0,90)
-plt.savefig('zeta_chi_elim.pdf',dpi=300)
+plt.savefig(f'{path_data}zeta_chi_elim.pdf',dpi=300)
 plt.close()
 
 #chi+zeta
@@ -1400,7 +1411,7 @@ plt.xlabel(r'$\chi+\zeta$ in °')
 plt.xlim(0,90)
 plt.ylim(0,90)
 plt.axvline(x=20,linestyle='--')
-plt.savefig('zeta_chi_elim2.pdf',dpi=300)
+plt.savefig(f'{path_data}zeta_chi_elim2.pdf',dpi=300)
 plt.close()
 
 #chi=f(tau_c)
@@ -1610,15 +1621,26 @@ plt.close()
 #print(f"p_value of P={p_value_all2}")
 
 #alpha=f(tau_MHD_align/tau_c)
-plt.figure(48)
-plt.scatter(tau_tc,charac_age,c='blue',marker='o',s=5,label='Detected pulsar (simulation)')
-plt.scatter(ratio_tau_MHD_tc_alex,tc_alex_sample,c='red',marker='o',s=5,label='Observed sample')
-plt.axvline(x=20/3,color='purple',linestyle='--',linewidth=2,label=r'Mean value for an isotropic distribution of $\alpha$')
-plt.axvline(x=2,color='green',linestyle='--',linewidth=2,label=r'Mean value for a uniform distribution of $\alpha$')
-plt.ylabel(r'$\tau_c$ (yr)')
-plt.legend(fontsize='small')
-plt.xlabel(r'$\tau_{\rm align}^{\rm MHD}/\tau_c$ (yr)')
-plt.xlim(0,20)
-plt.yscale('log')
-plt.savefig('chi_f_ratio_tauMHD_tau_c.pdf',dpi=300)
+#plt.figure(48)
+#plt.scatter(tau_tc,charac_age,c='blue',marker='o',s=5,label='Detected pulsar (simulation)')
+#plt.scatter(ratio_tau_MHD_tc_alex,tc_alex_sample,c='red',marker='o',s=5,label='Observed sample')
+#plt.axvline(x=20/3,color='purple',linestyle='--',linewidth=2,label=r'Mean value for an isotropic distribution of $\alpha$')
+#plt.axvline(x=2,color='green',linestyle='--',linewidth=2,label=r'Mean value for a uniform distribution of $\alpha$')
+#plt.ylabel(r'$\tau_c$ (yr)')
+#plt.legend(fontsize='small')
+#plt.xlabel(r'$\tau_{\rm align}^{\rm MHD}/\tau_c$ (yr)')
+#plt.xlim(0,20)
+#plt.yscale('log')
+#plt.savefig(f'{path_data}chi_f_ratio_tauMHD_tau_c.pdf',dpi=300)
+#plt.close()
+
+#Histo Lgamma
+count_lg=(np.array(Lgamma_saved2)<1e33).sum()
+print(f'Number of detected pulsars in Gamma-rays with a luminosity below 1e33 erg/s: {count_lg}')
+plt.figure(49)
+plt.hist(np.log10(Lgamma_saved2),bins=20,range=(31,37),edgecolor='black',color='red',alpha=0.5,histtype='step',label='Simulation')
+plt.legend()
+plt.xlabel(r'$L_{\gamma}$ in erg/s')
+plt.ylabel('Number of pulsars')
+plt.savefig(f'{path_data}histo_Lgamma.pdf')
 plt.close()

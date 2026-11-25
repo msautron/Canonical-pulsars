@@ -9,12 +9,15 @@ from astropy.coordinates import SkyCoord
 import astropy.units as u
 from mocpy import MOC
 
+#Where is the data
+path_data="/work/p19056/p19056strn/data_cano_pop/"
+
 #Remove old data
-os.system(f'rm temp.txt')
+os.system(f'rm {path_data}temp.txt')
 
 # Load the coordinates data
 reg_4=re.compile("-*\d{1}[.]\d{6}[eE]*[+-]*\d{2}")
-with open("l_b_coord_sim.txt","r") as f:
+with open(f"{path_data}l_b_coord_sim.txt","r") as f:
     data_lb=re.findall(reg_4,f.read())
 
 number_of_sources=int(len(data_lb)/2)
@@ -29,7 +32,7 @@ for i in range(number_of_sources):
 #b=[2,-39,72]
 #number_of_sources=3
 # Load healpix map
-sky_map = hp.read_map('haslam408_dsds_Remazeilles2014_ns2048.fits')  # Remplacez par le nom du fichier téléchargé
+sky_map = hp.read_map(f'{path_data}haslam408_dsds_Remazeilles2014_ns2048.fits')  # Remplacez par le nom du fichier téléchargé
 
 #Get temperature of the sky
 nside = hp.get_nside(sky_map)
@@ -37,7 +40,7 @@ theta = np.radians(90 - np.array(b))
 phi = np.radians(np.array(l))       
 pix = hp.ang2pix(nside, theta, phi)
 temperatures = sky_map[pix]
-np.savetxt('temp.txt', temperatures, fmt='%.6e')
+np.savetxt(f'{path_data}temp.txt', temperatures, fmt='%.6e')
 print('Sky temperatures computed')
 
 # Convert equatorial coordinates in galactic coordinates

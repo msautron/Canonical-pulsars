@@ -10,13 +10,16 @@ import astropy.units as u
 from mocpy import MOC
 from astropy.coordinates import match_coordinates_sky
 
+#Where is the data
+path_data="/work/p19056/p19056strn/data_cano_pop/"
+
 #Remove old data
-os.system(f'rm sky_X_obs_XMM.txt')
-os.system(f'rm sky_X_obs_chandra.txt')
+os.system(f'rm {path_data}sky_X_obs_XMM.txt')
+os.system(f'rm {path_data}sky_X_obs_chandra.txt')
 
 # Load the coordinates data
 reg_4=re.compile("-*\d{1}[.]\d{6}[eE]*[+-]*\d{2}")
-with open("l_b_coord_sim.txt","r") as f:
+with open(f"{path_data}l_b_coord_sim.txt","r") as f:
     data_lb_X=re.findall(reg_4,f.read())
 
 number_of_sources=int(len(data_lb_X)/2)
@@ -28,7 +31,7 @@ for i in range(number_of_sources):
 
 #Getting info about the sky coverage
 #XMM-Newton sky coverage
-data_XMM = fits.open("4xmmdr14_240411.fits")[1].data
+data_XMM = fits.open(f"{path_data}4xmmdr14_240411.fits")[1].data
 ra = data_XMM["RA"]
 dec = data_XMM["DEC"]
 sources = SkyCoord(ra*u.deg, dec*u.deg)
@@ -58,16 +61,16 @@ def xmm_observed(l_list, b_list, sources, max_sep=30*u.arcmin):
     return sep2d < max_sep
 
 X_obs_XMM=xmm_observed(l,b,sources,max_sep=30*u.arcmin)
-np.savetxt("sky_X_obs_XMM.txt",X_obs_XMM,fmt="%d")
+np.savetxt(f"{path_data}sky_X_obs_XMM.txt",X_obs_XMM,fmt="%d")
 print('Sky coverage XMM Newton done')
 
 #Chandra sky coverage
-moc_chandra=MOC.from_fits("ChandraMOC11_nograting.fits")
+moc_chandra=MOC.from_fits(f"{path_data}ChandraMOC11_nograting.fits")
 
 def chandra_observed(l,b):
     pulsar = SkyCoord(l*u.deg, b*u.deg, frame="galactic").icrs
     return moc_chandra.contains(pulsar.ra,pulsar.dec)
 
 X_obs_chandra=chandra_observed(l,b)
-np.savetxt("sky_X_obs_chandra.txt",X_obs_chandra,fmt="%d")
+np.savetxt(f"{path_data}sky_X_obs_chandra.txt",X_obs_chandra,fmt="%d")
 print('Sky coverage chandra done')

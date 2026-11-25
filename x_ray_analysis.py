@@ -12,8 +12,11 @@ from astropy.coordinates import SkyCoord
 import astropy.units as u
 from mocpy import MOC
 
+#Where is the data
+path_data="/work/p19056/p19056strn/data_cano_pop/"
+
 #Get data from X-ray catalog (no BB column)
-df=pd.read_excel('X_ray_data_wu_et_al.ods')
+df=pd.read_excel(f'{path_data}X_ray_data_wu_et_al.ods')
 #df["Pdot"]=(df["Pdot"].str.replace("\u00D710","E",regex=False).astype(float))
 #df["LX"]=(df["LX"].str.replace("\u00D710","E",regex=False).astype(str))
 #df["LSX"]=(df["LSX"].str.replace("\u00D710","E",regex=False).astype(str))
@@ -37,7 +40,7 @@ data_X['LX']=data_X['LX']*1e-7
 #print(data_X)
 
 #Get data from X-ray catalog (BB column)
-df2=pd.read_excel('X_ray_data_wu_et_al_colspec.ods')
+df2=pd.read_excel(f'{path_data}X_ray_data_wu_et_al_colspec.ods')
 #df["Pdot"]=(df["Pdot"].str.replace("\u00D710","E",regex=False).astype(float))
 #df["LX"]=(df["LX"].str.replace("\u00D710","E",regex=False).astype(str))
 #df["LSX"]=(df["LSX"].str.replace("\u00D710","E",regex=False).astype(str))
@@ -100,7 +103,7 @@ print(f'----OBSERVATIONS----')
 print(f'Number of X-ray only pulsars: {nb_X2}\nNumber of Radio/X-ray pulsars: {nb_RX2}\nNumber of gamma-ray/X-ray pulsars: {nb_GX2}\nNumber of Radio/Gamma-ray/X-ray pulsars: {nb_RGX2}')
 print(f'Number of pulsating X-ray sources: {nb_pulse2}')
 
-with open("info_supp_obs.txt","a") as f:
+with open(f"{path_data}info_supp_obs.txt","a") as f:
     f.write(f'{nb_GX2+nb_RGX2}\n{nb_pulse2}\n')
 
 #Simulation data
@@ -110,16 +113,16 @@ reg_1=re.compile("-*.{12}[|]{1}")
 reg_2=re.compile("[|]{1}.{1}[|]{1}")
 reg_3=re.compile("-*\d{1}[.]\d{6}[eE]*[+-]*\d{2}")
 
-with open("x_file.txt","r") as f:
+with open(f"{path_data}x_file.txt","r") as f:
     data=re.findall(reg_1,f.read())
 
-with open("x_file.txt","r") as f:
+with open(f"{path_data}x_file.txt","r") as f:
     data_type=re.findall(reg_2,f.read())
 
-with open("x_file2.txt","r") as f:
+with open(f"{path_data}x_file2.txt","r") as f:
     data2=re.findall(reg_3,f.read())
 
-with open("PF_check.txt","r") as f:
+with open(f"{path_data}PF_check.txt","r") as f:
     data_PF=re.findall(reg_3,f.read())
 
 Fxmax,Fxmin,PF=[],[],[]
@@ -352,7 +355,7 @@ plt.xscale('log')
 plt.xlabel(r'$P$ (s)')
 plt.ylabel(r'$\dot{P} \ (s.s^{-1})$')
 plt.legend(loc='lower left',fontsize='x-small')
-plt.savefig('P_Pdot_plot_X.pdf',dpi=300)
+plt.savefig(f'{path_data}P_Pdot_plot_X.pdf',dpi=300)
 plt.close()
 
 #cos(alpha0) and cos(alpha) histogram
@@ -362,7 +365,7 @@ plt.hist(cos_alpha0,bins=20,range=(-1,1),edgecolor='blue',color='blue',histtype=
 plt.legend()
 plt.xlabel(r'cos($\alpha$) and cos($\alpha_0$)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_cosalphaX.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_cosalphaX.pdf',dpi=300)
 plt.close()
 
 #cos(i) histogram
@@ -381,7 +384,7 @@ plt.hist(np.log10(Lx_abs_redshift),bins=20,range=(21,28),edgecolor='red',color='
 plt.legend()
 plt.xlabel(r'$L_X$ in logscale (W)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_LX.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_LX.pdf',dpi=300)
 plt.close()
 
 #T histogram
@@ -391,7 +394,7 @@ plt.legend()
 #plt.xscale('log')
 plt.xlabel(r'Temperature of the hot spot in logscale (K)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_T.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_T.pdf',dpi=300)
 plt.close()
 
 #r_h histogram
@@ -400,7 +403,7 @@ plt.hist(all_rh,bins=20,edgecolor='red',color='red',histtype='step',alpha=0.5,la
 plt.legend()
 plt.xlabel(r'Radius of the hot spot (m)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_rh.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_rh.pdf',dpi=300)
 plt.close()
 
 #Zeta=f(chi) all
@@ -411,7 +414,7 @@ plt.xlabel(r'$\chi$ in °')
 plt.xlim(0,90)
 plt.ylim(0,90)
 plt.legend(fontsize='small')
-plt.savefig('zeta_chi_X.pdf',dpi=300)
+plt.savefig(f'{path_data}zeta_chi_X.pdf',dpi=300)
 plt.close()
 
 #F_x histogram
@@ -420,7 +423,7 @@ plt.hist(np.log10(F_x),bins=20,range=(-20,-10),edgecolor='red',color='red',histt
 plt.legend()
 plt.xlabel(r'X-ray flux in logscale (W.m$^{-2}$)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_flux.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_flux.pdf',dpi=300)
 plt.close()
 
 #Linear regression Lx=f(Edot) (obs)
@@ -477,13 +480,13 @@ if (len(Edot_sim)>=2 and len(Lx_BB)>=2):
 else:
     a_lx3,b_lx3=0,0
 
-with open("info_supp.txt", "a") as f:
+with open(f"{path_data}info_supp.txt", "a") as f:
     if (len(Edot_sim)>=2 and len(Lx_BB)>=2):
         f.write(f'{a_lx3}\n')
     else: 
         f.write('0\n')
 
-with open("info_supp_obs.txt","a") as f:
+with open(f"{path_data}info_supp_obs.txt","a") as f:
     f.write(f'{a_lx}\n')
 
 #Lx=f(Edot)
@@ -504,7 +507,7 @@ plt.ylabel(r'$L_X$ (W)')
 plt.xlabel(r'$\dot{E}$ in W')
 plt.xlim(1e23,1e33)
 plt.ylim(1e20,1e30)
-plt.savefig('Lx_Edot.pdf',dpi=300)
+plt.savefig(f'{path_data}Lx_Edot.pdf',dpi=300)
 plt.close()
 
 #age histogram
@@ -513,7 +516,7 @@ plt.hist(np.log10(age_year),bins=20,range=(0,9),edgecolor='red',color='red',hist
 plt.legend()
 plt.xlabel(r'Age in log space (yr)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_ageX.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_ageX.pdf',dpi=300)
 plt.close()
 
 #Position of the hotspot
@@ -532,7 +535,7 @@ yhot = np.sin(all_theta) * np.sin(all_phi)
 zhot = np.cos(all_theta)
 ax.scatter(xhot, yhot, zhot, s=5)
 ax.set_box_aspect([1,1,1])
-plt.savefig('loc_hotspot_on_sphere.pdf',dpi=300)
+plt.savefig(f'{path_data}loc_hotspot_on_sphere.pdf',dpi=300)
 plt.close()
 
 #Angle between magnetic axis and hotspot histogram
@@ -541,7 +544,7 @@ plt.hist(all_mu_hot_ang,bins=20,range=(0,180),edgecolor='red',color='red',histty
 plt.legend()
 plt.xlabel(r'Angle between the magnetic axis and the hotspots centers (°)')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_mu_hot_ang.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_mu_hot_ang.pdf',dpi=300)
 plt.close()
 
 #Angle between magnetic axis and hotspot histogram
@@ -550,7 +553,7 @@ plt.hist(all_cos_i,bins=20,range=(-1,1),edgecolor='red',color='red',histtype='st
 plt.legend()
 plt.xlabel(r'$\cos(i)$')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_all_cosi.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_all_cosi.pdf',dpi=300)
 plt.close()
 
 #Position of the hotspot 2D projection
@@ -564,7 +567,7 @@ plt.grid(alpha=0.3)
 plt.legend(loc="upper right", bbox_to_anchor=(1.05, 1.15), borderaxespad=0.)
 plt.xlabel('Longitude in °')
 plt.ylabel('Colatitude in °')
-plt.savefig('loc_hotspot_2Dproj.pdf',dpi=300)
+plt.savefig(f'{path_data}loc_hotspot_2Dproj.pdf',dpi=300)
 plt.close()
 
 #PF histogram
@@ -573,5 +576,5 @@ plt.hist(PF,bins=20,range=(0,1),edgecolor='red',color='red',histtype='step',alph
 plt.legend()
 plt.xlabel(r'Pulsed fraction')
 plt.ylabel('Number of pulsars')
-plt.savefig('histo_PF.pdf',dpi=300)
+plt.savefig(f'{path_data}histo_PF.pdf',dpi=300)
 plt.close()

@@ -9,7 +9,11 @@ import re
 import numpy as np
 import os
 import math
-filename='3PC_SensitivityMap_20230629.fits'
+
+#Where is the data
+path_data="/work/p19056/p19056strn/data_cano_pop/"
+
+filename='/work/p19056/p19056strn/data_cano_pop/3PC_SensitivityMap_20230629.fits'
 
 # Generate plot similar to 3PC Figure 25.
 sensitivity_map = hp.read_map(filename)
@@ -19,11 +23,11 @@ sensitivity_map = hp.read_map(filename)
 #plt.show()
 
 #Remove old data
-os.system(f'rm fermi_fmin.txt')
+os.system(f'rm {path_data}fermi_fmin.txt')
 
 # Load the coordinates data
 reg_4=re.compile("-*\d{1}[.]\d{6}[eE]*[+-]*\d{2}")
-with open("l_b_coord_sim.txt","r") as f:
+with open(f"{path_data}l_b_coord_sim.txt","r") as f:
     data_lb=re.findall(reg_4,f.read())
 
 number_of_sources=int(len(data_lb)/2)
@@ -51,7 +55,7 @@ def sensitivity(l,b):
 
 s=sensitivity(l,b)*1e-3
 s=[1e55 if math.isnan(x) else x for x in s]
-np.savetxt('fermi_fmin.txt', s, fmt='%.6e')
+np.savetxt(f'{path_data}fermi_fmin.txt', s, fmt='%.6e')
 print('Sensitivities of fermi computed')
 
 # demonstrations

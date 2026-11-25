@@ -14,7 +14,7 @@
 #include <time.h>
 #include <stdint.h>
 #include <stdbool.h>
-#include "cn.h"
+#include "ymw17/cn.h"
 #include <curand_kernel.h>
 #include <math_constants.h>
 #define TAILLE_MAX 1000 // Tableau de taille 1000
@@ -356,7 +356,7 @@ __global__ void evol_galac_PEFRL(double *gx,double *gy,double *gz, double *gvx,d
       gw_r_pmps[np]=sqrt(sq(wint)+sq(tau_samp_pmps)+sq(tau_dm_pmps)+sq(tau_sc))*((2*M_PI)/(gperiod[np]));
       //if (isnan(gw_r[np])) printf("w_int=%e, tau_dm=%e, tau_sc=%e, DM=%e, period=%e, gl=%e, gb=%e, dist=%e\n",wint,tau_dm,tau_sc,gDM[np],gperiod[np],ggl[np],ggb[np],dist);
     }
-    printf("The thread %d in block %d, with absolute %d has finished\n",threadIdx.x,blockIdx.x,idx);
+    //printf("The thread %d in block %d, with absolute %d has finished\n",threadIdx.x,blockIdx.x,idx);
 }
 
 int main(int argc, char **argv){
@@ -580,6 +580,7 @@ int main(int argc, char **argv){
 	gamma_ray_peak_sep(&params); //Computes the gamma-ray peak separation 
 	detection(&params); // check if the pulsar is beaming to us and if its flux is high enough to be detected
 	detection_X(&params); //Idem for thermal X-ray flux
+	save_PPdot_alpha_all(&params); //save P, Pdot, cos_alpha, cos_alpha0, for all detected pulsars
 	//save_all(&params); //Save the info of every simulated pulsar
 
 

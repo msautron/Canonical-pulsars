@@ -12,7 +12,7 @@
 #include<gsl/gsl_sf_gamma.h>
 #include<time.h>
 #include <stdbool.h>
-#include "cn.h"
+#include "ymw17/cn.h"
 
 //extern "C" {
 //    void dmdtau(double, double, double, double, int, int, int, char*, char*, double*, double*);
@@ -57,7 +57,10 @@ int distrib_init(void *params){
         double two_pi=2*M_PI;
         double phi,R;double p,rng_0_1_d;int rng_0_1;
 	FILE *save_coord=NULL;
-	save_coord=fopen("save_coord.txt","w+");
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+	char filename[256];
+	sprintf(filename,"%ssave_coord.txt",path);
+	save_coord=fopen(filename,"w+");
 
                 while(np<part->Npulsars){
                         phi            =  two_pi*gsl_rng_uniform(part->r); // galactocentric azimuth uniformly distributed 
@@ -95,7 +98,10 @@ void distrib_init_2(void *params){
         theta=(double *)calloc(part->Npulsars,sizeof(double));
 	double p_plus_or_minus_1;
 	double omega_MW=(2*M_PI)/(250e6);
-        save_coord=fopen("save_coord.txt","w+");
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename[256];
+        sprintf(filename,"%ssave_coord.txt",path);
+        save_coord=fopen(filename,"w+");
 
                 for(np=0;np<part->Npulsars;np++){
                         part->z0[np]    =  gsl_ran_exponential(part->r,part->zexp); //kpc
@@ -250,85 +256,6 @@ FILE *kick(void *params){
 return fp_gal;
 }
 
-void pulse_profile_complete(void *params){
-
-	struct func_params *part= (struct func_params*)params;
-	double wint;double tau_samp=250e-6; //tau_samp of PMPS
-	double e=1.6e-19;//electronic charge in C
-        double m_e=9.1e-31; //electron mass in kg
-        double f=1.374e9; //Frequency of survey PMPS
-        double deltaf=3000e3; //bandwitdh of observation of PMPS
-	double tau_dm;
-	double tau_scat;
-	//Variables declaration for YMW16 programm
-	int ndir=2;
-	char command[100];
-	double DM;double log_tau_sc;
-	char line[1000];
-	for(int np=0;np<part->Npulsars;np++){
-		FILE *file;
-                file=fopen("data_DM.txt","r");
-                if (file == NULL) {
-                        perror("Erreur lors de l'ouverture du fichier");
-                }
-		wint=part->w_r[np]*part->period[np]/(2*M_PI);
-		//Code to obtain DM and tau_scat from the YMW16 programm
-		sprintf(command,"./ymw16 Gal %e %e %e %d > data_DM.txt",part->gl[np],part->gb[np],part->dist[np]*1e3,ndir);
-		system(command);
-		while (fgets(line,sizeof(line),file)){
-
-                char *ptr = strstr(line, "DM:");
-                if (ptr != NULL) {
-                // Si la sous-chaîne est trouvée, extraire la valeur après "DM:"
-                        sscanf(ptr + strlen("DM:"), "%lf", &DM);
-                }
-
-                // Vérifier si la ligne contient la sous-chaîne "log(tau_sc):"
-                ptr = strstr(line, "log(tau_sc):");
-                if (ptr != NULL) {
-                // Si la sous-chaîne est trouvée, extraire la valeur après "log(tau_sc):"
-                        sscanf(ptr + strlen("log(tau_sc):"), "%lf", &log_tau_sc);
-                }
-
-        }
-
-	fclose(file);
-        tau_scat=pow(10,log_tau_sc);
-	tau_dm=(sq(e)*deltaf*DM)/(M_PI*m_e*SI_C*cube(f));
-	part->DM[np]=DM;
-	part->w_r[np]=sqrt(sq(wint)+sq(tau_samp)+sq(tau_dm)+sq(tau_scat))*((2*M_PI)/(part->period[np]));
-	printf("pulse profile of pulsar nb %d with value %e rad computed \n",np,part->w_r[np]);
-
-	}
-
-}
-
-void pulse_profile_complete_2(void *params){
-
-	struct func_params *part= (struct func_params*)params;
-        double wint;double tau_samp=250e-6; //tau_samp of PMPS
-        double e=1.6e-19;//electronic charge in C
-        double m_e=9.1e-31; //electron mass in kg
-        double f=1.374e9; //Frequency of survey PMPS
-        double deltaf=3000e3; //bandwitdh of observation of PMPS
-        double tau_dm;
-        double tau_sc;
-	double DM;
-        //Variables declaration for YMW16 programm
-        int ndir=2;
-	double dordm;double DM_Host=100;int nt=1;int vbs=0;char dirname[10]="./";char text[10]="";
-        for(int np=0;np<part->Npulsars;np++){
-		dordm=part->dist[np]*1e3; //distance in pc
-                wint=part->w_r[np]*part->period[np]/(2*M_PI);
-                //Code to obtain DM and tau_scat from the YMW16 programm
-                dmdtau(part->gl[np], part->gb[np], dordm, DM_Host, ndir, nt, vbs, dirname, text, &DM,&tau_sc); //Compute the DM from the distance (Yao et al. (2017))
-        	tau_dm=(sq(e)*deltaf*DM)/(M_PI*m_e*SI_C*cube(f));
-        	part->DM[np]=DM;
-        	part->w_r[np]=sqrt(sq(wint)+sq(tau_samp)+sq(tau_dm)+sq(tau_sc))*((2*M_PI)/(part->period[np]));
-        	printf("pulse profile of pulsar nb %d with value %e rad computed \n",np,part->w_r[np]);
-	}
-}
-
 int geometry(void *params){ // calculated the geometry of the pulsar (i.e xi, and rho) 
 
 
@@ -426,7 +353,14 @@ void sky_temp_Fmin_fermi(void *params){
         FILE *lb_coord=NULL;
         FILE *temp_data=NULL;
         FILE *fermi_fmin=NULL;
-        lb_coord=fopen("l_b_coord_sim.txt","w+");
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+	char filename2[256];
+	char filename3[256];
+        sprintf(filename1,"%sl_b_coord_sim.txt",path);
+	sprintf(filename2,"%stemp.txt",path);
+	sprintf(filename3,"%sfermi_fmin.txt",path);
+        lb_coord=fopen(filename1,"w+");
         for(np=0;np<part->Npulsars;np++){
                 fprintf(lb_coord,"%e %e\n",part->gl[np],part->gb[np]);
         }
@@ -434,8 +368,8 @@ void sky_temp_Fmin_fermi(void *params){
         fclose(lb_coord);
         system("python3 get_temp.py");
         system("python3 sensitivity_3PC.py");
-	temp_data=fopen("temp.txt","r");
-        fermi_fmin=fopen("fermi_fmin.txt","r");
+	temp_data=fopen(filename2,"r");
+        fermi_fmin=fopen(filename3,"r");
         while(fscanf(temp_data,"%le\n",&part->temp[np])==1) {np++;}
         np=0;
         while(fscanf(fermi_fmin,"%le\n",&part->Smin_fermi[np])==1) {np++;}
@@ -453,7 +387,10 @@ void save_all(void *params){
 	struct func_params *part= (struct func_params*)params;
 	FILE *all_pulsar=NULL;
 	long np=0;
-	all_pulsar=fopen("all_pulsar_info.txt","w++");
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+        sprintf(filename1,"%sall_pulsar_info.txt",path);
+	all_pulsar=fopen(filename1,"w++");
 	for (np=0;np<part->Npulsars;np++){
 		fprintf(all_pulsar,"%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|\n",part->period[np],part->Pdot[np],part->x[np],part->y[np],part->age_pulsar[np],part->err_rel_g[np],part->dist[np],part->gl[np],part->gb[np],part->cos_a0[np],part->alpha[np],part->B[np],part->z[np],part->vx[np],part->vy[np],part->vz[np],part->vx0[np],part->vy0[np],part->vz0[np],part->PA[np]);
 	}
@@ -466,9 +403,14 @@ void X_telescope_sky_coverage(void *params){
 	long np=0;
 	FILE *obs_XMM=NULL;
         FILE *obs_chandra=NULL;
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+	char filename2[256];
+        sprintf(filename1,"%ssky_X_obs_XMM.txt",path);
+	sprintf(filename2,"%ssky_X_obs_chandra.txt",path);
 	system("python3 get_X_coverage.py");
-	obs_XMM=fopen("sky_X_obs_XMM.txt","r");
-	obs_chandra=fopen("sky_X_obs_chandra.txt","r");
+	obs_XMM=fopen(filename1,"r");
+	obs_chandra=fopen(filename2,"r");
 	while(fscanf(obs_XMM,"%d\n",&part->sky_XMM[np])==1) {np++;}
         np=0;
         while(fscanf(obs_chandra,"%d\n",&part->sky_chandra[np])==1) {np++;}
@@ -491,10 +433,19 @@ void detection_X(void *params){
 	long count_gx=0;long count_rgx=0;long count_gx_rgx=0;
 	double xi,alpha;
 	FILE *PF_check=NULL;
-        PF_check=fopen("PF_check.txt","w+");
-	x_file=fopen("x_file.txt","w+");
-	x_file2=fopen("x_file2.txt","w+");
-	info_supp=fopen("info_supp.txt","a+");
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+        char filename2[256];
+	char filename3[256];
+	char filename4[256];
+        sprintf(filename1,"%sPF_check.txt",path);
+        sprintf(filename2,"%sx_file.txt",path);
+	sprintf(filename3,"%sx_file2.txt",path);
+	sprintf(filename4,"%sinfo_supp.txt",path);
+        PF_check=fopen(filename1,"a+");
+	x_file=fopen(filename2,"a+");
+	x_file2=fopen(filename3,"a+");
+	info_supp=fopen(filename4,"a+");
 	for(np=0;np<part->Npulsars;np++){
 		if((part->Fx[np]>F_min_XMM && part->sky_XMM[np]==1) || (part->Fx[np]>F_min_chandra && part->sky_chandra[np]==1)){
 			count_X+=1;
@@ -584,6 +535,23 @@ void detection_X(void *params){
 	fclose(info_supp);
 }
 
+void save_PPdot_alpha_all(void *params){
+
+	struct func_params *part= (struct func_params*)params;
+        long np=0;
+	FILE *PPdot_alpha_all=NULL;
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+        sprintf(filename1,"%sPPdot_alpha_all.txt",path);
+	PPdot_alpha_all=fopen(filename1,"a+");
+	for (np=0;np<part->Npulsars;np++){
+		if (part->detec[np]==1){
+			fprintf(PPdot_alpha_all,"%e %e %e %e\n",part->period[np],part->Pdot[np],part->alpha[np],part->cos_a0[np]);
+		}
+	}
+	fclose(PPdot_alpha_all);
+}
+
 int detection(void *params){ //check the flux of each pulsar and if the beam sweps the Earth
 
 
@@ -621,6 +589,7 @@ int detection(void *params){ //check the flux of each pulsar and if the beam swe
         FILE *file_wint=NULL;
 	FILE *check_nb_orbit;
 	FILE *init_val=NULL;
+	FILE *get_Lgamma=NULL;
 	//FILE *get_Bf=NULL;
 	//FILE *all_Bf=NULL;
 	double eta=0.15;double alpha_l=45*(M_PI/180);double T6=2;double b=40;
@@ -630,15 +599,37 @@ int detection(void *params){ //check the flux of each pulsar and if the beam swe
 	int detec_fast=0;int detec_pmps=0;int detec_htru=0;
         int current_detec_fast,current_detec_pmps,current_detec_htru;
 	FILE *gamma_peak_sep=NULL;
-        gamma_peak_sep=fopen("gamma_peak_sep.txt","w+");
-	file_data=fopen("P_Pdot_positions.txt","w+");
-	Fg_flux=fopen("Fg_flux.txt","w+");
-	save_tempo=fopen("xi_rho_data.txt","w+");
-	check_nb_orbit=fopen("nb_orbit.txt","w+");
-	file_wint=fopen("wint.txt","w+");
-	file_wr=fopen("wr.txt","w+");
-	info_supp=fopen("info_supp.txt","w+");
-	init_val=fopen("init_P_B.txt","w+");
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+        char filename2[256];
+        char filename3[256];
+        char filename4[256];
+	char filename5[256];
+	char filename6[256];
+	char filename7[256];
+	char filename8[256];
+	char filename9[256];
+	char filename10[256];
+        sprintf(filename1,"%sgamma_peak_sep.txt",path);
+        sprintf(filename2,"%sP_Pdot_positions.txt",path);
+        sprintf(filename3,"%sFg_flux.txt",path);
+        sprintf(filename4,"%sxi_rho_data.txt",path);
+	sprintf(filename5,"%snb_orbit.txt",path);
+        sprintf(filename6,"%swint.txt",path);
+        sprintf(filename7,"%swr.txt",path);
+        sprintf(filename8,"%sinfo_supp.txt",path);
+	sprintf(filename9,"%sinit_P_B.txt",path);
+	sprintf(filename10,"%sLgamma.txt",path);
+        gamma_peak_sep=fopen(filename1,"a+");
+	file_data=fopen(filename2,"a+");
+	Fg_flux=fopen(filename3,"a+");
+	save_tempo=fopen(filename4,"a+");
+	check_nb_orbit=fopen(filename5,"a+");
+	file_wint=fopen(filename6,"a+");
+	file_wr=fopen(filename7,"a+");
+	info_supp=fopen(filename8,"a+");
+	init_val=fopen(filename9,"a+");
+	get_Lgamma=fopen(filename10,"a+");
 	//get_Bf=fopen("Bf_info.txt","a+");
 	//all_Bf=fopen("all_bf_pulsars.txt","a+");
 			
@@ -780,6 +771,7 @@ int detection(void *params){ //check the flux of each pulsar and if the beam swe
 				  fprintf(file_wint,"%e\n",part->w_int[np]*180/M_PI);
                                   fprintf(save_tempo,"%e %e\n",xi,rho);
 				  //fprintf(get_Bf,"%e\n",part->B[np]);
+				  fprintf(get_Lgamma,"%e\n",part->Lgamma[np]);
 				  fprintf(init_val,"%e %e\n",part->Binit[np],part->Pinit[np]);
                         }
 
@@ -794,6 +786,7 @@ int detection(void *params){ //check the flux of each pulsar and if the beam swe
 				  fprintf(file_wint,"%e\n",part->w_int[np]*180/M_PI);
                                   fprintf(save_tempo,"%e %e\n",xi,rho);
 				  //fprintf(get_Bf,"%e\n",part->B[np]);
+				  fprintf(get_Lgamma,"%e\n",part->Lgamma[np]);
 				  fprintf(init_val,"%e %e\n",part->Binit[np],part->Pinit[np]);
                         }
 		}
@@ -832,6 +825,7 @@ int detection(void *params){ //check the flux of each pulsar and if the beam swe
 			fclose(file_wr);
 			fclose(info_supp);
 			fclose(init_val);
+			fclose(get_Lgamma);
 			//fclose(get_Bf);
 			//fclose(all_Bf);
 
@@ -893,7 +887,10 @@ int get_fomega(void *params){
 
         struct func_params *part= (struct func_params*)params;
         FILE *fomega_file=NULL;
-        fomega_file=fopen("facteur_omega.dat","r");
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+	sprintf(filename1,"%sfacteur_omega.dat",path);
+        fomega_file=fopen(filename1,"r");
         for(int i=0;i<91;i++){
                 for(int j=0;j<91;j++){
                         if (fscanf(fomega_file, "%lf", &part->fomega[i][j]) != 1) {
@@ -931,7 +928,8 @@ int gamma_flux(void *params){
                         pcst=26.15;pb=0.06;pedot=0.6;
                         //pb=0.11;pedot=0.51;
                         lgamma = pow(10,pcst)*pow(part->B[np]/1e8,pb)*pow(part->Edot[np]/1e26,pedot); //(W) from Kalapotharakos et al 2019
-                        if (part->alpha[np]<=M_PI/2) alpha=part->alpha[np];
+                        part->Lgamma[np]=lgamma;
+			if (part->alpha[np]<=M_PI/2) alpha=part->alpha[np];
                         else if (part->alpha[np]>M_PI/2) alpha=M_PI-part->alpha[np];
                         if (part->xi[np]<=M_PI/2) xi=part->xi[np]; // just to make it easier to read
                         else if (part->xi[np]>M_PI/2) xi=M_PI-part->xi[np];

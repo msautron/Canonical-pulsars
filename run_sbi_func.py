@@ -22,10 +22,13 @@ import time
 #Measure time of execution
 start_time=time.time()
 
+#Where is the data
+path_data="/work/p19056/p19056strn/data_cano_pop/"
+
 #Choose number of simulations and training
 num_sim=100
 num_training=200
-#num_check=1000
+num_check=10
 
 #Sampling the input parameters with LHS method
 sigma_b_prior    = np.array([0,1]) # standard deviation of birth magnetic field
@@ -88,23 +91,63 @@ prior = utils.BoxUniform(
 #Allow to run the inference pipeline with the data stocked in result_inference.txt params_inference.txt params_training.txt result_training.txt
 valid_or_obs=True #True -> run validation , False -> run the pipeline with comparison with the observations 
 show=False #True -> show the cornerplot, False -> Do not show the corner plot
-Repeat_sim_and_save(num_sim,num_training,prior)
-#posterior,observation=SBI_from_datafiles(prior,valid_or_obs,show)
+#Repeat_sim_and_save(num_sim,num_training,prior)
+os.system(f'rm {path_data}P_Pdot_positions.txt')
+os.system(f'rm {path_data}PPdot_alpha_all.txt')
+os.system(f'rm {path_data}PF_check.txt')
+os.system(f'rm {path_data}x_file.txt')
+os.system(f'rm {path_data}x_file2.txt')
+os.system(f'rm {path_data}info_supp.txt')
+os.system(f'rm {path_data}gamma_peak_sep.txt')
+os.system(f'rm {path_data}Fg_flux.txt')
+os.system(f'rm {path_data}xi_rho_data.txt')
+os.system(f'rm {path_data}nb_orbit.txt')
+os.system(f'rm {path_data}wint.txt')
+os.system(f'rm {path_data}wr.txt')
+os.system(f'rm {path_data}info_supp.txt')
+os.system(f'rm {path_data}init_P_B.txt')
+os.system(f'rm {path_data}Lgamma.txt')
+posterior,observation=SBI_from_datafiles(prior,valid_or_obs,show)
 
 #Using the parameters of SBI for num_check simulations
-#samples = posterior.sample((num_check,),x=observation)
-#for i in range(num_check):
-#    params = {
-#                'sigma_b'    : float(samples[i,0]),
-#                'b_mean'     : float(10**(samples[i,1])),
-#                'p_mean'     : float(samples[i,2]*1e-3),
-#                'sigma_p'    : float(samples[i,3]),
-#                'birth_rate' : float(torch.round(samples[i,6]))
-#                }
-#    subprocess.run([f'{path_to_data}YoungPop',
-#                str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['alpha_d']), str(params['tau_d']), str(params['birth_rate'])], check=True,cwd=path_to_data)
-#    os.system(f"python3 {path_to_data}plots.py {i+1}")
-#    print(f"This was the simulation number {i+1}")
+samples = posterior.sample((num_check,),x=observation)
+os.system(f'rm {path_data}P_Pdot_positions.txt')
+os.system(f'rm {path_data}PPdot_alpha_all.txt')
+os.system(f'rm {path_data}PF_check.txt')
+os.system(f'rm {path_data}x_file.txt')
+os.system(f'rm {path_data}x_file2.txt')
+os.system(f'rm {path_data}info_supp.txt')
+os.system(f'rm {path_data}gamma_peak_sep.txt')
+os.system(f'rm {path_data}Fg_flux.txt')
+os.system(f'rm {path_data}xi_rho_data.txt')
+os.system(f'rm {path_data}nb_orbit.txt')
+os.system(f'rm {path_data}wint.txt')
+os.system(f'rm {path_data}wr.txt')
+os.system(f'rm {path_data}init_P_B.txt')
+os.system(f'rm {path_data}Lgamma.txt')
+for i in range(num_check):
+    params = {
+                'sigma_b'    : float(samples[i,0]),
+                'b_mean'     : float(10**(samples[i,1])),
+                'p_mean'     : float(samples[i,2]*1e-3),
+                'sigma_p'    : float(samples[i,3]),
+                'BR'    : float(np.round(samples[i,4])),
+                'A_propto1' : float(10**(samples[i,5])),
+                'D_propto1' : float(10**(samples[i,6])),
+                'M_for_K' : float(samples[i,7]),
+                'R_for_K' : float(samples[i,8]),
+                'tau_d'   : float((10**samples[i,9])*365*24*3600),
+                'alpha_d' : float(samples[i,10])
+                }
+    sim_run=subprocess.run([f'sbatch','--wait','run_pop_post_inference.slurm', str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['BR']), str(params['A_propto1']), str(params['D_propto1']), str(params['M_for_K']), str(params['R_for_K']), str(params['tau_d']), str(params['alpha_d'])], capture_output=True,text=True)
+    print("STDOUT :", sim_run.stdout)
+    print("STDERR :", sim_run.stderr)
+    print("Return code :", sim_run.returncode)
+    #os.system(f"sed -i 's/nan/0.000000e+00/g' wint.txt")
+    #os.system(f"python3 plots_post_inference.py")
+    print(f"This was the simulation number {i+1}")
+
+os.system(f"python3 plots_post_inference.py")
 
 #Compute the time of execution
 end_time=time.time()

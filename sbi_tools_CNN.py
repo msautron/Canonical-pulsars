@@ -27,6 +27,9 @@ import pandas as pd
 from tensorflow.keras.callbacks import EarlyStopping
 from tensorflow.keras.optimizers import Adam
 
+#Where is the data
+path_data="/work/p19056/p19056strn/data_cano_pop/"
+
 def simulator(params):
     """
     Full pipeline code to be used by the SBI infer() function. Reads in the
@@ -60,12 +63,12 @@ def simulator(params):
             #'A_propto2' : 10**(params[15])
             }
 
-    sim_run=subprocess.run([f'bash','run_pop_for_sbi.sh', str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['BR']), str(params['A_propto1']), str(params['D_propto1']), str(params['M_for_K']), str(params['R_for_K']), str(params['tau_d']), str(params['alpha_d'])], capture_output=True,text=True)
+    sim_run=subprocess.run([f'sbatch','--wait','run_pop_for_sbi.slurm', str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['BR']), str(params['A_propto1']), str(params['D_propto1']), str(params['M_for_K']), str(params['R_for_K']), str(params['tau_d']), str(params['alpha_d'])], capture_output=True,text=True)
     print("STDOUT :", sim_run.stdout)
     print("STDERR :", sim_run.stderr)
     print("Return code :", sim_run.returncode)
 
-    with open("P_Pdot_positions.txt","r") as f:
+    with open(f"{path_data}P_Pdot_positions.txt","r") as f:
         data=re.findall(reg_1,f.read())
 
     for i in range(len(data)):
@@ -79,7 +82,7 @@ def simulator(params):
         P+=[data[20*i]]    #Period of rotation of the pulsar in seconds
         P_dot+=[data[20*i+1]]  #Period derivative of rotation of the pulsar, no units
 
-    with open("x_file.txt","r") as f:
+    with open(f"{path_data}x_file.txt","r") as f:
         data_x=re.findall(reg_1,f.read())
 
     for i in range(len(data_x)):
@@ -105,7 +108,7 @@ def simulator(params):
     X_data_PPdot_x=H
 
     #Get the rest of the data: the scalars
-    with open("info_supp.txt","r") as f:
+    with open(f"{path_data}info_supp.txt","r") as f:
         result1=[float(ligne.strip()) for ligne in f]
 
     result=np.array(result1)
@@ -188,7 +191,7 @@ def Repeat_sim_and_save(num_sim,num_training,prior) :
                                         np.zeros((32,32,1),dtype='float32')
         tab1,tab2,tab3=simulator(params)
         if tab1 is not None:
-                with open('result_training.txt', 'a+') as f:
+                with open(f'{path_data}result_training.txt', 'a+') as f:
                     for element in tab2:
                         for element2 in element:
                             for element3 in element2:
@@ -198,7 +201,7 @@ def Repeat_sim_and_save(num_sim,num_training,prior) :
                             for element3 in element2:
                                 f.write(f'{element3} ')
                     f.write('\n')
-                with open('params_training.txt','a+') as f:
+                with open(f'{path_data}params_training.txt','a+') as f:
                     for element in params:
                         f.write(f'{element} ')
                     f.write('\n')
@@ -217,7 +220,7 @@ def Repeat_sim_and_save(num_sim,num_training,prior) :
                                       np.zeros((32,32,1),dtype='float32')
         tab1,tab2,tab3=simulator(params)
         if tab1 is not None:
-            with open('result_inference.txt','a+') as f:
+            with open(f'{path_data}result_inference.txt','a+') as f:
                 for element in tab1:
                     f.write(f'{element} ')
                 for element in tab2:
@@ -229,7 +232,7 @@ def Repeat_sim_and_save(num_sim,num_training,prior) :
                         for element3 in element2:
                             f.write(f'{element3} ')
                 f.write('\n')
-            with open('params_inference.txt','a+') as f:
+            with open(f'{path_data}params_inference.txt','a+') as f:
                 for element in params:
                     f.write(f'{element} ')
                 f.write('\n')
@@ -255,7 +258,7 @@ def SBI_from_datafiles(prior,validation,show):
 
     #Get the results from the data files
     num_train=0
-    with open("result_training.txt","r") as f:
+    with open(f"{path_data}result_training.txt","r") as f:
         lines = f.readlines()
         f.seek(0)
 
@@ -265,7 +268,7 @@ def SBI_from_datafiles(prior,validation,show):
     X_train_PPdot_x=np.zeros((num_train,32,32,1))
 
     all_matrix=[]
-    with open('result_training.txt', 'r') as f:
+    with open(f'{path_data}result_training.txt', 'r') as f:
         for line in f:
             data = np.array(list(map(float, line.split())))
             matrix_line = []
@@ -281,7 +284,7 @@ def SBI_from_datafiles(prior,validation,show):
         X_train_PPdot_x[i]=all_matrix[i][1]
 
     num_infer=0
-    with open("result_inference.txt","r") as f:
+    with open(f"{path_data}result_inference.txt","r") as f:
         lines = f.readlines()
         f.seek(0)
 
@@ -292,7 +295,7 @@ def SBI_from_datafiles(prior,validation,show):
     result=np.zeros((num_infer,69),dtype='float32')
 
     all_matrix,all_matrix_float=[],[]
-    with open('result_inference.txt', 'r') as f:
+    with open(f'{path_data}result_inference.txt', 'r') as f:
         for line in f:
             data = np.array(list(map(float, line.split())))
             matrix_1_5 = data[:5].reshape((1, 5))
@@ -311,7 +314,7 @@ def SBI_from_datafiles(prior,validation,show):
         X_data_PPdot_r[i]=all_matrix[i][0]
         X_data_PPdot_x[i]=all_matrix[i][1]
 
-    with open("params_training.txt","r") as f:
+    with open(f"{path_data}params_training.txt","r") as f:
         lines=f.readlines()
 
     params_training=np.zeros((num_train,11))
@@ -319,7 +322,7 @@ def SBI_from_datafiles(prior,validation,show):
         values=line.strip().split()
         params_training[i,:]=np.array(values,dtype=float)
 
-    with open("params_inference.txt","r") as f:
+    with open(f"{path_data}params_inference.txt","r") as f:
         lines=f.readlines()
 
     params_inference=np.zeros((num_infer,11))
@@ -341,25 +344,25 @@ def SBI_from_datafiles(prior,validation,show):
     restore_best_weights=True
     )
 
-    history_r=autoencoder_P_Pdot_r.fit(X_train_PPdot_r, X_train_PPdot_r, epochs=50, batch_size=25, validation_split=0.2)
-    history_x=autoencoder_P_Pdot_x.fit(X_train_PPdot_x, X_train_PPdot_x, epochs=100, batch_size=25, validation_split=0.2)
+    history_r=autoencoder_P_Pdot_r.fit(X_train_PPdot_r, X_train_PPdot_r, epochs=50, batch_size=15, validation_split=0.2,callbacks=[early_stop])
+    history_x=autoencoder_P_Pdot_x.fit(X_train_PPdot_x, X_train_PPdot_x, epochs=40, batch_size=15, validation_split=0.2,callbacks=[early_stop])
 
     plt.figure(200)
     plt.plot(history_r.history["loss"])
-    plt.savefig('loss_r.pdf',dpi=300)
+    plt.savefig(f'{path_data}loss_r.pdf',dpi=300)
     plt.close()
     plt.figure(201)
     plt.plot(history_r.history["val_loss"])
-    plt.savefig('val_loss_r.pdf',dpi=300)
+    plt.savefig(f'{path_data}val_loss_r.pdf',dpi=300)
     plt.close()
     
     plt.figure(100)
     plt.plot(history_x.history["loss"])
-    plt.savefig('loss_x.pdf',dpi=300)
+    plt.savefig(f'{path_data}loss_x.pdf',dpi=300)
     plt.close()
     plt.figure(101)
     plt.plot(history_x.history["val_loss"])
-    plt.savefig('val_loss_x.pdf',dpi=300)
+    plt.savefig(f'{path_data}val_loss_x.pdf',dpi=300)
     plt.close()
 
     features_result_PPdot_r=encoder_P_Pdot_r.predict(X_data_PPdot_r)
@@ -399,7 +402,7 @@ def SBI_from_datafiles(prior,validation,show):
         plt.subplot(1,2,2)
         plt.title("Reconstruction")
         plt.imshow(reconstructed_map[0,:,:,0])
-        plt.savefig('CNN_val_r.pdf',dpi=300)
+        plt.savefig(f'{path_data}CNN_val_r.pdf',dpi=300)
 
         density_map_matPPdot_x=np.zeros((num_infer,32,32,1))
         for i in range(num_infer):
@@ -418,7 +421,7 @@ def SBI_from_datafiles(prior,validation,show):
         plt.subplot(1,2,2)
         plt.title("Reconstruction")
         plt.imshow(reconstructed_map_x[0,:,:,0])
-        plt.savefig('CNN_val_x.pdf',dpi=300)
+        plt.savefig(f'{path_data}CNN_val_x.pdf',dpi=300)
 
         # "make an observation" of known population
         observation = torch.cat((torch.tensor(array_validation_5params), torch.tensor(features_PPdot_r[0, :]),torch.tensor(features_PPdot_x[0,:])), dim=0)
@@ -444,7 +447,7 @@ def SBI_from_datafiles(prior,validation,show):
             tolerance_less.append(np.percentile(column_data, 2.5))  # 2.5 % for - limit
             tolerance_more.append(np.percentile(column_data, 97.5))  # 97.5 % for + limit 
 
-        with open("best_estimate.txt","w+") as f:
+        with open(f"{path_data}best_estimate.txt","w+") as f:
             f.write(" ".join(map(str, best_estimate)) + "\n")
             f.write(" ".join(map(str, tolerance_less)) + "\n")
             f.write(" ".join(map(str, tolerance_more)) + "\n")
@@ -454,7 +457,7 @@ def SBI_from_datafiles(prior,validation,show):
     elif (validation==False):
         #Reading in the observations of normal pulsars for comparison to simulated data
         #Getting the scalar info
-        with open("info_supp_obs.txt","r") as f:
+        with open(f"{path_data}info_supp_obs.txt","r") as f:
             scalars_obs=[float(ligne.strip()) for ligne in f]
 
         temp=scalars_obs[1]
@@ -468,10 +471,10 @@ def SBI_from_datafiles(prior,validation,show):
         reg_3=re.compile("[-+]?\d*[.]\d*[Ee]*[-+]*\d*")
         reg_survey=re.compile(r"\b(?!NULL\b)[\w,]{3,}\b")
 
-        with open("fast_fermi_pmps.txt","r") as f:
+        with open(f"{path_data}fast_fermi_pmps.txt","r") as f:
             data2=re.findall(reg_3,f.read())
 
-        with open("fast_fermi_pmps.txt","r") as f:
+        with open(f"{path_data}fast_fermi_pmps.txt","r") as f:
             data_survey=re.findall(reg_survey,f.read())
 
         type_pulsar_obs=[]
@@ -504,7 +507,7 @@ def SBI_from_datafiles(prior,validation,show):
                 P_dot3+=[P_dot2[i]]
 
         #Getting the info about the P-pdot for X-ray pulsars
-        df=pd.read_excel('X_ray_data_wu_et_al_colspec.ods')
+        df=pd.read_excel(f'{path_data}X_ray_data_wu_et_al_colspec.ods')
         data_X=Table.from_pandas(df)
         for i in range(len(data_X['Sorting_distance'])):
             if str(data_X['Sorting_distance'][i])[0]!='<':
@@ -562,7 +565,7 @@ def SBI_from_datafiles(prior,validation,show):
             tolerance_less.append(np.percentile(column_data, 2.5))  # 2.5 % pour la borne inférieure
             tolerance_more.append(np.percentile(column_data, 97.5))  # 97.5 % pour la borne supérieure
 
-    with open("best_estimate.txt","w+") as f:
+    with open(f"{path_data}best_estimate.txt","w+") as f:
         f.write(" ".join(map(str, best_estimate)) + "\n")
         f.write(" ".join(map(str, tolerance_less)) + "\n")
         f.write(" ".join(map(str, tolerance_more)) + "\n")
@@ -571,7 +574,7 @@ def SBI_from_datafiles(prior,validation,show):
     print(f"Best estimates: {np.shape(best_estimate)}")
 
     #Plot
-    labelss=[r'$\sigma_{\rm B}$', r"$\log(\mu_{\rm B})$ (B in T)", r"$\mu_{\rm P}$ (ms)", r'$\sigma_{\rm P}$', r'Birth spacing (yr)',r'A (SI units)',r'D (SI units)',r'NS mass ($M_{\odot}$)',r'NS radius (m)',r'$\tau_d$ (yr)', r'alpha_d']
+    labelss=[r'$\sigma_{\rm B}$', r"$\log(\mu_{\rm B})$ (B in T)", r"$\mu_{\rm P}$ (ms)", r'$\sigma_{\rm P}$', r'Birth spacing (yr)',r'A (SI units)',r'D (SI units)',r'NS mass ($M_{\odot}$)',r'NS radius (m)',r'$\log\left(\tau_d\right)$ ($\tau_d$ in yr)', r'alpha_d']
     groups = [
     [0,1,2,3],
     [4,5,6],
@@ -591,7 +594,7 @@ def SBI_from_datafiles(prior,validation,show):
             labels=[labelss[i] for i in g]
         )
         plt.tight_layout()
-        plt.savefig(f'pairplot{g[0]}.pdf',dpi=300)
+        plt.savefig(f'{path_data}pairplot{g[0]}.pdf',dpi=300)
         if(show==True):
             plt.show()
         plt.close()
