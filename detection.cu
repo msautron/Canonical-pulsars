@@ -984,15 +984,6 @@ int gamma_flux(void *params){
 return(0);
 }
 
-/*double bb_spectrum(double E, void *params_integ){
-
-	double k_B=1.38e-23;
-	double J_to_keV=(1.0/(1.602e-16));
-	double *params = (double *) params_integ;
-	double T=params[0];
-	return (pow(E,3.0))/(exp(E/(k_B*T*J_to_keV))-1);
-}*/
-
 int load_sigma_table(const char *filename, void *params){
 
     struct func_params *part= (struct func_params*)params;
@@ -1023,80 +1014,21 @@ int load_sigma_table(const char *filename, void *params){
     return 0;
 }
 
-double sigma(double E,double *E_table, double *sigma_table){
-
-	int left = 0;
-    	int right = 9999;
-	int size_table=10000;
-
-    	//Handling limits
-    	if (E <= E_table[0])
-        	return sigma_table[0];
-
-    	if (E >= E_table[size_table-1])
-        	return sigma_table[size_table-1];
-
-    	//Search 
-    	while (right - left > 1){
-        	int mid = (left + right) / 2;
-        	if (E_table[mid] < E)
-            		left = mid;
-        	else
-            		right = mid;
-    	}
-
-    	//Log interpolation
-    	double E1 = E_table[left];
-    	double E2 = E_table[right];
-    	double s1 = sigma_table[left];
-    	double s2 = sigma_table[right];
-    	double alpha = log(s2/s1) / log(E2/E1);
-    	double result = s1 * pow(E/E1, alpha);
-    	return result;
-}
-
-double bb_spectrum_abs(double E, void *params){
+void compute_temp_hotspot(void *params){
 
 	struct func_params *part= (struct func_params*)params;
-	double k_B=1.38e-23;
-	double J_to_keV=(1.0/(1.602e-16));
-	double T;
-	long np=part->np;
-	if (part->north_or_south==1) T=part->Temp_n[np];
-	else if (part->north_or_south==0) T=part->Temp_s[np];
-	return exp(-sigma(E,part->E_wilms,part->sigma_wilms)*part->Nh_doro24[np]) * ((pow(E,3.0))/(exp(E/(k_B*T*J_to_keV))-1));
-}
-
-double integ_abs_spec(int north_or_south, void *params){
-
-	struct func_params *part= (struct func_params*)params;
-	double k_B=1.38e-23;
-	double T;
-	double J_to_keV=(1.0/(1.602e-16));
-	long np=part->np;
-	part->north_or_south=north_or_south;
-    	if (north_or_south==1) T=part->Temp_n[np];
-	else if (north_or_south==0) T=part->Temp_s[np];
-	gsl_function F1;
-    	F1.function = &bb_spectrum_abs;
-    	F1.params = params;
-    	double result1, error1, result2;
-    	gsl_integration_qag(
-        	&F1,
-        	0.1,              // Limit inferior of the integral
-        	10.0,              // Limit superior of the integral
-        	1e-8,             // Absolute error
-        	1e-8,             // Relative error
-        	1000,             // Maximum subdivisions
-        	GSL_INTEG_GAUSS61,
-        	part->w,
-        	&result1,
-        	&error1
-    	);
-	result2=(pow(k_B*T*J_to_keV*M_PI,4.0))/(15.0);
-	//printf("Integral = %e\n",result1);
-	//printf("Error = %e\n",error1);
-	return result1/result2;
+	double Fj_n,Fj_s;
+	long np=0;
+	char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+        sprintf(filename1,"%sxsect_tbabs_wilm.csv",path);
+	load_sigma_table(filename1,params);
+	for(np=0;np<part->Npulsars;np++){
+		Fj_n=fabs(gsl_ran_gaussian_ziggurat(part->r,0.1));
+		part->Temp_n[np]=part->A_propto*pow(pow(part->Pdot[np],1.0)/pow(part->period[np],2.28),9.0/50.0)*pow(10,Fj_n);
+		Fj_s=fabs(gsl_ran_gaussian_ziggurat(part->r,0.1));
+                part->Temp_s[np]=part->A_propto*pow(pow(part->Pdot[np],1.0)/pow(part->period[np],2.28),9.0/50.0)*pow(10,Fj_s);
+	}
 
 }
 
@@ -1107,26 +1039,16 @@ void X_flux(void *params){
 	const double kpc2m=3.0856775807e19; //kpc to m
 	double sigma=5.67e-8; // Stefan-Boltzmann constant
 	double kb=1.38e-23; //Boltzmann constant
-	double E_kevn,E_kevs; //Temperature in keV
 	//double A=1.47e9; //Constant for the relation between T, P and Pdot (Harding & Muslimov (2001))
 	//double D=883.1; //Constant for the relation between r_h and r_LC
 	double L_xn,L_xs; //Bolometric luminosity <<north>> and <<south>> hotspot
 	double K=(2*(G_grav*1e9)*part->M_for_K*MSUN)/(part->R_for_K*sq(SI_C)); //Ratio of the Schwarzchild radius with the neutron star radius
-	double sigma_absn,sigma_abss; //Value of the sigma(E) from the absorption law taken from fig. 1 of Wilms et al. (2000)
-	double Nh; //Hydrogen column density
-	double Fj_n,Fj_s;
 	double zeta;double alpha;
 	double is,in,max_angs,max_angn,min_angs,min_angn;
 	double jn,js;
-	double abs_termn,abs_terms;
-	char *path="/work/p19056/p19056strn/data_cano_pop/";
-        char filename1[256];
-        sprintf(filename1,"%sxsect_tbabs_wilm.csv",path);
-	load_sigma_table(filename1,params);
 	//FILE *PF_check=NULL;
 	//PF_check=fopen("PF_check.txt","w+");
 	for(np=0;np<part->Npulsars;np++){
-		part->np=np;
 		part->Fx[np]=0;
 		part->Fxmax[np]=0;part->Fxmin[np]=0;
 		part->see_n[np]=0;part->see_s[np]=0;
@@ -1137,10 +1059,6 @@ void X_flux(void *params){
 		if (part->jn[np]<=M_PI/2.0) jn=part->jn[np];
                 else if (part->jn[np]>M_PI/2.0) jn=M_PI-part->jn[np];*/
 		js=part->js[np];jn=part->jn[np];zeta=part->xi[np];
-		Fj_n=fabs(gsl_ran_gaussian_ziggurat(part->r,0.1));
-		part->Temp_n[np]=part->A_propto*pow(pow(part->Pdot[np],1.0)/pow(part->period[np],2.28),9.0/50.0)*pow(10,Fj_n);
-		Fj_s=fabs(gsl_ran_gaussian_ziggurat(part->r,0.1));
-                part->Temp_s[np]=part->A_propto*pow(pow(part->Pdot[np],1.0)/pow(part->period[np],2.28),9.0/50.0)*pow(10,Fj_s);
 		//part->r_h[np]=R_NS*sqrt((2*M_PI*R_NS)/(SI_C*part->period[np]));
 		part->r_hn[np]=part->D_propto*sqrt((2*M_PI*part->R_for_K)/(SI_C*part->period[np])); //Pétri & Mitra (2019) r_h propto sqrt(R_NS/r_LC)
 		part->r_hs[np]=part->D_propto*sqrt((2*M_PI*part->R_for_K)/(SI_C*part->period[np])); //Pétri & Mitra (2019) r_h propto sqrt(R_NS/r_LC)
@@ -1148,10 +1066,7 @@ void X_flux(void *params){
 		L_xs=M_PI*sq(part->r_hs[np])*sigma*pow(part->Temp_s[np],4.0);
 		part->cos_in[np]=part->nx[np]*part->n_nx[np]+part->ny[np]*part->n_ny[np]+part->nz[np]*part->n_nz[np];
 		part->cos_is[np]=part->nx[np]*part->n_sx[np]+part->ny[np]*part->n_sy[np]+part->nz[np]*part->n_sz[np];
-		//Nh=3e19*part->DM[np]; //He, Ng & Kaspi (2013) relation
-		Nh=part->Nh_doro24[np]; //Computation of Nh according to Doroshenko et al. (2024)
-		abs_termn=integ_abs_spec(1,params); //North hotspot
-		abs_terms=integ_abs_spec(0,params); //South hotspot 
+		//Nh=3e19*part->DM[np]; //He, Ng & Kaspi (2013) relation 
                 max_angs=cos(min(js-zeta,2*M_PI-(js-zeta)));
                 min_angs=cos(min(js+zeta,2*M_PI-(js+zeta)));
                 max_angn=cos(min(jn-zeta,2*M_PI-(jn-zeta)));
@@ -1162,33 +1077,33 @@ void X_flux(void *params){
                 min_angn=cos(jn+zeta);*/
 		if (jn<M_PI/2){
 			if (part->cos_in[np]>(-K/(1.0-K))){
-				part->Fx[np]+=((1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*abs_termn;
-				part->Fxmax[np]+=fabs(((1-K)*max_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*abs_termn);
-				part->Fxmin[np]+=fabs(((1-K)*min_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*abs_termn);
+				part->Fx[np]+=((1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np];
+				part->Fxmax[np]+=fabs(((1-K)*max_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np]);
+				part->Fxmin[np]+=fabs(((1-K)*min_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np]);
 				part->see_n[np]=1;
 			}
 		}
 		else if (jn>=M_PI/2){
 			 if (part->cos_in[np]<(K/(1.0-K))){
-                                part->Fx[np]+=(-(1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*abs_termn;
-				part->Fxmax[np]+=fabs((-(1-K)*max_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*abs_termn);
-				part->Fxmin[np]+=fabs((-(1-K)*min_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*abs_termn);
+                                part->Fx[np]+=(-(1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np];
+				part->Fxmax[np]+=fabs((-(1-K)*max_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np]);
+				part->Fxmin[np]+=fabs((-(1-K)*min_angn+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np]);
 				part->see_n[np]=1;
                         }
 		}
 		if (js>=M_PI/2){
 			if (part->cos_is[np]<(K/(1.0-K))){
-				part->Fx[np]+=(-(1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*abs_terms;
-				part->Fxmax[np]+=fabs((-(1-K)*max_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*abs_terms);
-				part->Fxmin[np]+=fabs((-(1-K)*min_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*abs_terms);
+				part->Fx[np]+=(-(1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np];
+				part->Fxmax[np]+=fabs((-(1-K)*max_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np]);
+				part->Fxmin[np]+=fabs((-(1-K)*min_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np]);
 				part->see_s[np]=1;
 			}
 		}
 		else if (js<M_PI/2){
 			if (part->cos_is[np]>(-K/(1.0-K))){
-                                part->Fx[np]+=((1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*abs_terms;
-				part->Fxmax[np]+=fabs(((1-K)*max_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*abs_terms);
-				part->Fxmin[np]+=fabs(((1-K)*min_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*abs_terms);
+                                part->Fx[np]+=((1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np];
+				part->Fxmax[np]+=fabs(((1-K)*max_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np]);
+				part->Fxmin[np]+=fabs(((1-K)*min_angs+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np]);
 				part->see_s[np]=1;
                         }
 		}

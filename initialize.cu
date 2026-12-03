@@ -246,4 +246,9 @@ void initialize(int argc, char *argv[], void *params){
                 if (part->E_wilms== NULL) printf("E_wilms: allocation failed");
        part->sigma_wilms= (double *)calloc(10000,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
                 if (part->sigma_wilms== NULL) printf("sigma_wilms: allocation failed");
+       part->abs_termn= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->abs_termn== NULL) printf("abs_termn: allocation failed");
+       part->abs_terms= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->abs_terms== NULL) printf("abs_terms: allocation failed");
+ 
 }

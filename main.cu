@@ -179,7 +179,13 @@ __global__ void evol_galac_PEFRL(double *gx,double *gy,double *gz, double *gvx,d
             }
 
          //Shift of the velocities
-         gvx[np]+=grad_phi[0]*step_wd*0.5*(1-2*lambda);
+         gvx[np]+=grad_phi[0]*step_wd*0.5*(1-2*lambda);int idx=threadIdx.x+blockIdx.x*NTHREAD;
+    long total_threads = gridDim.x*NTHREAD;
+    long size=(npulsar + total_threads - 1) / total_threads;
+    //int size=*gsize;
+    long start=idx*size;//long end=start+size;
+    long end=min(npulsar,start+size);
+
          gvy[np]+=grad_phi[1]*step_wd*0.5*(1-2*lambda);
          gvz[np]+=grad_phi[2]*step_wd*0.5*(1-2*lambda);
 
@@ -360,6 +366,81 @@ __global__ void evol_galac_PEFRL(double *gx,double *gy,double *gz, double *gvx,d
     //printf("The thread %d in block %d, with absolute %d has finished\n",threadIdx.x,blockIdx.x,idx);
 }
 
+__device__ double sigma(double E,double *E_table, double *sigma_table){
+
+	int left = 0;
+    	int right = 9999;
+	int size_table=10000;
+
+    	//Handling limits
+    	if (E <= E_table[0])
+        	return sigma_table[0];
+
+    	if (E >= E_table[size_table-1])
+        	return sigma_table[size_table-1];
+
+    	//Search 
+    	while (right - left > 1){
+        	int mid = (left + right) / 2;
+        	if (E_table[mid] < E)
+            		left = mid;
+        	else
+            		right = mid;
+    	}
+
+    	//Log interpolation
+    	double E1 = E_table[left];
+    	double E2 = E_table[right];
+    	double s1 = sigma_table[left];
+    	double s2 = sigma_table[right];
+    	double alpha = log(s2/s1) / log(E2/E1);
+    	double result = s1 * pow(E/E1, alpha);
+    	return result;
+}
+
+__device__ double bb_spectrum_abs(double E, double T, double Nh, double *E_wilms, double *sigma_wilms){
+
+	double k_B=1.38e-23;
+	double J_to_keV=(1.0/(1.602e-16));
+	return exp(-sigma(E,E_wilms,sigma_wilms)*Nh) * ((pow(E,3.0))/(exp(E/(k_B*T*J_to_keV))-1));
+}
+
+__device__ double integ_abs_spec(double T, double Nh, double *x_leg_pts,double *w_leg_pts,double *E_wilms,double *sigma_wilms){
+
+	double k_B=1.38e-23;
+	double J_to_keV=(1.0/(1.602e-16));
+	double lim1=0.1;double lim2=10;
+	double result1=0;
+	double result2;
+	int i=0;
+	for (i = 0; i < 128; i++)
+    	{
+        	double E = (0.5 * (lim2-lim1) * x_leg_pts[i]) + (0.5 * (lim1+lim2));
+        	result1 += w_leg_pts[i] * bb_spectrum_abs(E, T, Nh, E_wilms, sigma_wilms);
+    	}
+	result2=(pow(k_B*T*J_to_keV*M_PI,4.0))/(15.0);
+	//printf("Integral = %e\n",result1);
+	//printf("Error = %e\n",error1);
+	return result1/result2;
+
+}
+
+__global__ void compute_absorption_terms(double *gTempn, double *gTemps, double *gNh, double *gabs_termn, double *gabs_terms, double *gx_leg_pts, double *gw_leg_pts, double *gE_wilms, double *gsigma_wilms, long npulsar){
+
+	long np;
+	int idx=threadIdx.x+blockIdx.x*NTHREAD;
+    	long total_threads = gridDim.x*NTHREAD;
+    	long size=(npulsar + total_threads - 1) / total_threads;
+    	long start=idx*size;//long end=start+size;
+    	long end=min(npulsar,start+size);
+	for(np=start;np<end;np++){
+		gabs_termn[np]=integ_abs_spec(gTempn[np],gNh[np],gx_leg_pts,gw_leg_pts,gE_wilms,gsigma_wilms);
+		gabs_terms[np]=integ_abs_spec(gTemps[np],gNh[np],gx_leg_pts,gw_leg_pts,gE_wilms,gsigma_wilms);
+	}
+
+
+}
+
 int main(int argc, char **argv){
 
 	time_t start_time,end_time;
@@ -398,6 +479,19 @@ int main(int argc, char **argv){
 	printf("## alpha_d  %e \n",params.alpha_d);
 	printf("## v_init (km.s-1) %ld \n",params.v_old);
 	printf("\n");
+
+	// Get the legendre points for later
+	x_leg_pts=(double *)calloc(128,sizeof(double));
+	w_leg_pts=(double *)calloc(128,sizeof(double)); 
+	char *path="/work/p19056/p19056strn/data_cano_pop/"	
+	char filename1[256];
+	FILE *legendre_pts_file=NULL;
+	long j=0;
+	sprintf(filename1,"%sgauss_legendre_128.txt",path);
+	legendre_pts_file=fopen(filename1,"r");
+	while(fscanf(legendre_pts_file,"%e %e\n",&x_leg_pts[j],&w_leg_pts[j])==2) {j++;}
+        j=0;
+	fclose(legendre_pts_file);
 
          /* Calculates P, dotP and B */
 	birth(&params); // generates the pulsar with an initial Pinit, Binit and age
@@ -569,11 +663,54 @@ int main(int argc, char **argv){
 	//time_t start_time_X,end_time_X;
         //time(&start_time_X);
 	X_telescope_sky_coverage(&params); //allows to get info if the pulsar's position was observed by either XMM-Newton or Chandra
-	//time(&end_time_X);
-        //int elapsed_time_X=difftime(end_time_X,start_time_X);
-        //double hour_X=((double)elapsed_time_X)/3600.0;double minu_X=(hour_X-((int)hour_X))*60;double sec_X=(minu_X-((int)minu_X))*60;
-        //int hour_s_X=(int)hour_X;int min_s_X=(int)minu_X;int sec_s_X=(int)sec_X;
-        //printf("Time taken for X coverage computation in h:m:s : %d:%d:%d\n",hour_s_X,min_s_X,sec_s_X);
+	compute_temp_hotspot(&params); //Compute the temperature of the hotspots
+	double *gTempn;double *gTemps;double *gNh;double *gabs_termn;double *gabs_terms;double *gx_leg_pts;double *gw_leg_pts;double *gE_wilms;double *gsigma_wilms;
+	double *abs_termn_bis;double *abs_terms_bis;
+	cudaMalloc((void**)&gTempn,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gTemps,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gNh,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gabs_termn,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gabs_terms,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gx_leg_pts,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gw_leg_pts,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gE_wilms,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gsigma_wilms,sizeof(double)*params.Npulsars);
+
+	abs_termn_bis=(double *)calloc(params.Npulsars,sizeof(double));
+	abs_terms_bis=(double *)calloc(params.Npulsars,sizeof(double));
+
+	cudaMemcpy(gTempn,params.Tempn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gTemps,params.Temps,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gNh,params.Nh_doro24,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gabs_termn,params.abs_termn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gabs_terms,params.abs_terms,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gx_leg_pts,x_leg_pts,128*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gw_leg_pts,w_leg_pts,128*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gE_wilms,params.E_wilms,10000*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gsigma_wilms,params.sigma_wilms,10000*sizeof(double),cudaMemcpyHostToDevice);
+
+	compute_absorption_terms<<<dimgrid,dimblock>>>(gTempn,gTemps,gNh,gabs_termn,gabs_terms,gx_leg_pts,gw_leg_pts,gE_wilms,gsigma_wilms,params.Npulsars);
+	printf("launch=%s\n",cudaGetErrorString(cudaGetLastError()));
+	printf("sync=%s\n",cudaGetErrorString(cudaDeviceSynchronize()));
+	cudaDeviceSynchronize();
+
+	cudaMemcpy(abs_termn_bis,gabs_termn,params.Npulsars*sizeof(double),cudaMemcpyDeviceToHost);
+	cudaMemcpy(abs_terms_bis,gabs_terms,params.Npulsars*sizeof(double),cudaMemcpyDeviceToHost);
+
+	cudaFree(gTempn);cudaFree(gTemps);cudaFree(gNh);cudaFree(gabs_termn);cudaFree(gabs_terms);cudaFree(gx_leg_pts);cudaFree(gw_leg_pts);cudaFree(gE_wilms);cudaFree(gsigma_wilms);
+	for(int k=0;k<params.Npulsars;k++){
+		params.abs_termn[k]=abs_termn_bis[k];
+		params.abs_terms[k]=abs_terms_bis[k];
+	}
+
+	free(abs_termn_bis);free(abs_terms_bis);free(x_leg_pts);free(w_leg_pts);
+	cudaStatus = cudaGetLastError();
+        if (cudaStatus != cudaSuccess) {
+                fprintf(stderr, "Error CUDA : %s\n", cudaGetErrorString(cudaStatus));
+        // handle the error
+        }
+        cudaDeviceSynchronize();
+
 	radio_flux(&params); //calculates the radio flux of each pulsar
 	get_fomega(&params); //Get all the different values of f_omega for the different angles of chi and zeta
 	gamma_flux(&params); //idem for gamma flux
@@ -674,6 +811,8 @@ int main(int argc, char **argv){
 	free(params.Nh_doro24);
 	free(params.E_wilms);
 	free(params.sigma_wilms);
+	free(params.abs_termn);
+	free(params.abs_terms);
 
 	gsl_integration_workspace_free(params.w);
 	gsl_rng_free(params.r);

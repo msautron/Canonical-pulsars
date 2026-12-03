@@ -12,6 +12,8 @@
 
 struct func_params{
 
+	double *abs_termn; //absorption term for the north hotspot
+	double *abs_terms; //absorption term for the south hotspot
 	double *E_wilms; //Energy in the csv containing the sigma values (Wilms et al. (2000))
 	double *sigma_wilms; //cross section in the csv containing the sigma values (Wilms et al. (2000)
 	int north_or_south; //Indicate for the absorption integration if we are dealing with north or south hotspot
