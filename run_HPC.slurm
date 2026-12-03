@@ -17,7 +17,7 @@ DATADIR=/work/p19056/p19056strn/data_cano_pop
 
 start_time=$(date +%s)
 #nvcc -g -O0 -fmad=false -rdc=true --ptxas-options=-v main.cu initialize.cu birth_pulsars.cu detection.cu ism_scattering.cu galac_pot.cu evolution.cu ymw16.a -o  YoungPop -lm -lgsl -lgslcblas -lc -lcudadevrt
-nvcc -O3 -rdc=true -fmad=false -Xcompiler -fno-fast-math --diag-suppress=177,550,2464 --ptxas-options=-v main.cu initialize.cu birth_pulsars.cu detection.cu galac_pot.cu evolution.cu $YMWDIR/ymw16.a -o YoungPop -lm -lgsl -lgslcblas -lc -lcudadevrt
+nvcc -O3 -rdc=true -fmad=false -Xcompiler -fno-fast-math --diag-suppress=177,550,940,2464 --ptxas-options=-v main.cu initialize.cu birth_pulsars.cu detection.cu galac_pot.cu evolution.cu $YMWDIR/ymw16.a -o YoungPop -lm -lgsl -lgslcblas -lc -lcudadevrt
 srun gbind ./YoungPop
 #sed -i 's/nan/0.000000e+00/g' $DATADIR/wint.txt
 #sed -i 's/nan/0.000000e+00/g' $DATADIR/wr.txt

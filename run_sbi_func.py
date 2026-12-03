@@ -26,8 +26,8 @@ start_time=time.time()
 path_data="/work/p19056/p19056strn/data_cano_pop/"
 
 #Choose number of simulations and training
-num_sim=100
-num_training=200
+num_sim=5000
+num_training=10
 num_check=10
 
 #Sampling the input parameters with LHS method
@@ -139,7 +139,7 @@ for i in range(num_check):
                 'tau_d'   : float((10**samples[i,9])*365*24*3600),
                 'alpha_d' : float(samples[i,10])
                 }
-    sim_run=subprocess.run([f'sbatch','--wait','run_pop_post_inference.slurm', str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['BR']), str(params['A_propto1']), str(params['D_propto1']), str(params['M_for_K']), str(params['R_for_K']), str(params['tau_d']), str(params['alpha_d'])], capture_output=True,text=True)
+    sim_run=subprocess.run([f'srun','gbind','./YoungPop', str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['BR']), str(params['A_propto1']), str(params['D_propto1']), str(params['M_for_K']), str(params['R_for_K']), str(params['tau_d']), str(params['alpha_d'])], capture_output=True,text=True)
     print("STDOUT :", sim_run.stdout)
     print("STDERR :", sim_run.stderr)
     print("Return code :", sim_run.returncode)

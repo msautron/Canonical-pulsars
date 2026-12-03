@@ -63,10 +63,18 @@ def simulator(params):
             #'A_propto2' : 10**(params[15])
             }
 
-    sim_run=subprocess.run([f'sbatch','--wait','run_pop_for_sbi.slurm', str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['BR']), str(params['A_propto1']), str(params['D_propto1']), str(params['M_for_K']), str(params['R_for_K']), str(params['tau_d']), str(params['alpha_d'])], capture_output=True,text=True)
+    sim_run=subprocess.run([f'srun','gbind','./YoungPop', str(params['sigma_b']), str(params['b_mean']), str(params['p_mean']), str(params['sigma_p']), str(params['BR']), str(params['A_propto1']), str(params['D_propto1']), str(params['M_for_K']), str(params['R_for_K']), str(params['tau_d']), str(params['alpha_d'])], capture_output=True,text=True)
     print("STDOUT :", sim_run.stdout)
     print("STDERR :", sim_run.stderr)
     print("Return code :", sim_run.returncode)
+    plots1=subprocess.run([f'python3','plots.py'],capture_output=True,text=True)
+    print("STDOUT :", plots1.stdout)
+    print("STDERR :", plots1.stderr)
+    print("Return code :", plots1.returncode)
+    plots2=subprocess.run([f'python3','x_ray_analysis.py'],capture_output=True,text=True)
+    print("STDOUT :", plots2.stdout)
+    print("STDERR :", plots2.stderr)
+    print("Return code :", plots2.returncode)
 
     with open(f"{path_data}P_Pdot_positions.txt","r") as f:
         data=re.findall(reg_1,f.read())
@@ -256,6 +264,10 @@ def SBI_from_datafiles(prior,validation,show):
     #Deactivate parallelization on python
     tf.config.set_visible_devices([], 'GPU')
 
+    #Set number of threads
+    torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
+
     #Get the results from the data files
     num_train=0
     with open(f"{path_data}result_training.txt","r") as f:
@@ -375,7 +387,9 @@ def SBI_from_datafiles(prior,validation,show):
 
     #Train the inference density estimator
     inference = SNPE(prior=prior)
-    density_estimator = inference.append_simulations(sample_infer_torch, result_infer_torch).train()
+    density_estimator_step1=inference.append_simulations(sample_infer_torch, result_infer_torch)
+    density_estimator=density_estimator_step1.train()
+    #density_estimator = inference.append_simulations(sample_infer_torch, result_infer_torch).train(show_train_summary=True)
 
     #Get posterior
     posterior = inference.build_posterior(density_estimator)
@@ -594,7 +608,7 @@ def SBI_from_datafiles(prior,validation,show):
             labels=[labelss[i] for i in g]
         )
         plt.tight_layout()
-        plt.savefig(f'{path_data}pairplot{g[0]}.pdf',dpi=300)
+        plt.savefig(f'{path_data}inference_plots/pairplot{g[0]}.pdf',dpi=300)
         if(show==True):
             plt.show()
         plt.close()

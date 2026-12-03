@@ -1,19 +1,23 @@
 #!/usr/bin/bash
 #SBATCH --job-name=sbi_Normal_pulsars  # Nom du job        (-J JobName)
 #SBATCH --ntasks=1             # Nombre de tâches  (-n 2)
-#SBATCH --cpus-per-task=1      # Nombre de cœurs CPU par tâche, threads
-#SBATCH --time=80:00:00        # Limite de temps h:m:s    (-t 01:00:00) 
-#SBATCH --partition=shared-cpu  # Nom de la partition CPU  (-p shared-gpu)
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=32G
+#SBATCH --time=00:30:00        # Limite de temps h:m:s    (-t 01:00:00) 
+#SBATCH --partition=shared-gpu  # Nom de la partition CPU  (-p shared-gpu)
+#SBATCH --gres=gpu:1           # Demander 1 GPU
 
 module purge
 module load miniforge/26.1.0
-module load gcc/12.3
-conda activate $WORK/conda/envs/sbienv
+module load nvidia nvhpc-nompi/26.1
+module load gsl/2.8-gcc14
+conda activate $WORK/conda/envs/popsynth_hpc
 YMWDIR=/work/p19056/p19056strn/ymw
 DATADIR=/work/p19056/p19056strn/data_cano_pop
 
 start_time=$(date +%s)
 #python test_imports.py
+nvcc -O3 -rdc=true -fmad=false -Xcompiler -fno-fast-math --diag-suppress=177,550,2464 --ptxas-options=-v main.cu initialize.cu birth_pulsars.cu detection.cu galac_pot.cu evolution.cu $YMWDIR/ymw16.a -o YoungPop -lm -lgsl -lgslcblas -lc -lcudadevrt
 python run_sbi_func.py
 end_time=$(date +%s)
 elapsed_time=$(( end_time - start_time ))

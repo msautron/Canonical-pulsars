@@ -17,10 +17,11 @@
 #include "ymw17/cn.h"
 #include <curand_kernel.h>
 #include <math_constants.h>
+#include <gsl/gsl_integration.h>
 #define TAILLE_MAX 1000 // Tableau de taille 1000
 
 #define NTHREAD (128)
-#define NBLOCK (15626)
+#define NBLOCK (11719)
 #define NPOINTS (NBLOCK*NTHREAD)
 
 __device__ double phi_tot(double *gx,double *gy,double *gz,int np){ //Compute the gravitational potential felt by a pulsar
@@ -377,6 +378,7 @@ int main(int argc, char **argv){
         struct func_params params;
     	params.T = gsl_rng_default;
     	params.r = gsl_rng_alloc (params.T);
+	params.w = gsl_integration_workspace_alloc(1000);
 
 	 time_t result = time(NULL);
          if(result != (time_t)(-1)) gsl_rng_set(params.r,(intmax_t)result);
@@ -557,7 +559,8 @@ int main(int argc, char **argv){
         //pulse_profile_complete_2(&params); //Computes the pulse profile taking into account the DM + scattering + instrument
 	//time_t start_time_temp,end_time_temp;
         //time(&start_time_temp);
-	sky_temp_Fmin_fermi(&params); //Get the sky temperatur at the position (l,b) of the pulsar. Maps of Haslam et al. (1982), reworked by Remazailles et al. (2015) + get the sensitivity of Fermi/LAT at a given position with python code from fermi 
+	sky_temp_Fmin_fermi(&params); //Get the sky temperatur at the position (l,b) of the pulsar. Maps of Haslam et al. (1982), reworked by Remazailles et al. (2015) + get the sensitivity of Fermi/LAT at a given position with python code from fermi
+        compute_nh_doro24(&params); //Compute the nh values for the pulsars using the map of Doroshenko 2024
 	//time(&end_time_temp);
         //int elapsed_time_temp=difftime(end_time_temp,start_time_temp);
         //double hour_temp=((double)elapsed_time_temp)/3600.0;double minu_temp=(hour_temp-((int)hour_temp))*60;double sec_temp=(minu_temp-((int)minu_temp))*60;
@@ -580,7 +583,7 @@ int main(int argc, char **argv){
 	gamma_ray_peak_sep(&params); //Computes the gamma-ray peak separation 
 	detection(&params); // check if the pulsar is beaming to us and if its flux is high enough to be detected
 	detection_X(&params); //Idem for thermal X-ray flux
-	save_PPdot_alpha_all(&params); //save P, Pdot, cos_alpha, cos_alpha0, for all detected pulsars
+	save_PPdot_alpha_all(&params); //save P, Pdot, cos_alpha, cos_alpha0, for all detected pulsars -> SBI Check
 	//save_all(&params); //Save the info of every simulated pulsar
 
 
@@ -668,7 +671,11 @@ int main(int argc, char **argv){
 	free(params.r_hn);
 	free(params.r_hs);
 	free(params.PF);
+	free(params.Nh_doro24);
+	free(params.E_wilms);
+	free(params.sigma_wilms);
 
+	gsl_integration_workspace_free(params.w);
 	gsl_rng_free(params.r);
 
 	time(&end_time);

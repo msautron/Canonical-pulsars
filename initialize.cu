@@ -24,7 +24,7 @@ void initialize(int argc, char *argv[], void *params){
          else{
          part->M_for_K                 =       1.4;
 	 part->R_for_K                 =       R_NS;
-	 part->A_propto                =       4.0e8;
+	 part->A_propto                =       4.5e8;
 	 part->D_propto                =       3.8e4;
          part->birth_rate	= 	34;
 	 part->b_mean           =       275422870.33381635; //Tesla, value used in Igoshev et al. (2022)
@@ -240,4 +240,10 @@ void initialize(int argc, char *argv[], void *params){
                 if (part->Temp_s== NULL) printf("Temp_s: allocation failed");
        part->Lgamma= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
                 if (part->Lgamma== NULL) printf("Lgamma: allocation failed");
+       part->Nh_doro24= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->Nh_doro24== NULL) printf("Nh_doro24: allocation failed");
+       part->E_wilms= (double *)calloc(10000,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->E_wilms== NULL) printf("E_wilms: allocation failed");
+       part->sigma_wilms= (double *)calloc(10000,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->sigma_wilms== NULL) printf("sigma_wilms: allocation failed");
 }

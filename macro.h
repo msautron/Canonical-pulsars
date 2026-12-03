@@ -3,6 +3,7 @@
 #include<gsl/gsl_rng.h>
 #include<gsl/gsl_randist.h>
 #include<stdbool.h>
+#include <gsl/gsl_integration.h>
 #define cube(a) ((a)*(a)*(a))
 #define max(a,b) ((a)>(b)?(a):(b))
 #define min(a,b) ((a)<(b)?(a):(b))
@@ -11,6 +12,11 @@
 
 struct func_params{
 
+	double *E_wilms; //Energy in the csv containing the sigma values (Wilms et al. (2000))
+	double *sigma_wilms; //cross section in the csv containing the sigma values (Wilms et al. (2000)
+	int north_or_south; //Indicate for the absorption integration if we are dealing with north or south hotspot
+	gsl_integration_workspace * w;
+	double *Nh_doro24; //Stores the value of Nh computed with the maps of Doroshenko (2024)
 	double *Lgamma; //Stores the gamma luminosity
 	double M_for_K; //Mass of neutron stars used for the computation of compactness
 	double R_for_K; //Radius of neutron stars used for the computation of compactness
