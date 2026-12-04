@@ -418,6 +418,7 @@ __device__ double integ_abs_spec(double T, double Nh, double *x_leg_pts,double *
         	double E = (0.5 * (lim2-lim1) * x_leg_pts[i]) + (0.5 * (lim1+lim2));
         	result1 += w_leg_pts[i] * bb_spectrum_abs(E, T, Nh, E_wilms, sigma_wilms);
     	}
+	result1=0.5*(lim2-lim1)*result1;
 	result2=(pow(k_B*T*J_to_keV*M_PI,4.0))/(15.0);
 	//printf("Integral = %e\n",result1);
 	//printf("Error = %e\n",error1);
@@ -481,15 +482,16 @@ int main(int argc, char **argv){
 	printf("\n");
 
 	// Get the legendre points for later
+	double *x_leg_pts;double *w_leg_pts;
 	x_leg_pts=(double *)calloc(128,sizeof(double));
 	w_leg_pts=(double *)calloc(128,sizeof(double)); 
-	char *path="/work/p19056/p19056strn/data_cano_pop/"	
+	char *path="/work/p19056/p19056strn/data_cano_pop/";	
 	char filename1[256];
 	FILE *legendre_pts_file=NULL;
 	long j=0;
 	sprintf(filename1,"%sgauss_legendre_128.txt",path);
 	legendre_pts_file=fopen(filename1,"r");
-	while(fscanf(legendre_pts_file,"%e %e\n",&x_leg_pts[j],&w_leg_pts[j])==2) {j++;}
+	while(j < 128 && fscanf(legendre_pts_file,"%le %le\n",&x_leg_pts[j],&w_leg_pts[j])==2) {j++;}
         j=0;
 	fclose(legendre_pts_file);
 
@@ -679,8 +681,8 @@ int main(int argc, char **argv){
 	abs_termn_bis=(double *)calloc(params.Npulsars,sizeof(double));
 	abs_terms_bis=(double *)calloc(params.Npulsars,sizeof(double));
 
-	cudaMemcpy(gTempn,params.Tempn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
-	cudaMemcpy(gTemps,params.Temps,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gTempn,params.Temp_n,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gTemps,params.Temp_s,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
 	cudaMemcpy(gNh,params.Nh_doro24,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
 	cudaMemcpy(gabs_termn,params.abs_termn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
 	cudaMemcpy(gabs_terms,params.abs_terms,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);

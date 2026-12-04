@@ -448,7 +448,7 @@ void detection_X(void *params){
 	struct func_params *part= (struct func_params*)params;
 	long np=0;
 	double F_min_XMM=1.7e-18; //Minimum flux for detectability for XMM-Newton Chen et al. (2018) MNRAS
-	double F_min_chandra=1e-19; //Minimum flux for detectability for Chandra 
+	double F_min_chandra=4e-18; //Minimum flux for detectability for Chandra (see website about chandra, under the ACIS section->point source sensitivity 10^4 sec observation)
 	FILE *x_file=NULL;
 	FILE *x_file2=NULL;
 	FILE *info_supp=NULL;
@@ -1046,9 +1046,13 @@ void X_flux(void *params){
 	double zeta;double alpha;
 	double is,in,max_angs,max_angn,min_angs,min_angn;
 	double jn,js;
-	//FILE *PF_check=NULL;
-	//PF_check=fopen("PF_check.txt","w+");
+	/*char *path="/work/p19056/p19056strn/data_cano_pop/";
+        char filename1[256];
+        sprintf(filename1,"%sabs_check.txt",path);
+	FILE *abs_check=NULL;
+	abs_check=fopen(filename1,"w+");*/
 	for(np=0;np<part->Npulsars;np++){
+		//fprintf(abs_check,"%e %e\n",part->abs_termn[np],part->abs_terms[np]);
 		part->Fx[np]=0;
 		part->Fxmax[np]=0;part->Fxmin[np]=0;
 		part->see_n[np]=0;part->see_s[np]=0;
@@ -1109,9 +1113,8 @@ void X_flux(void *params){
 		}
 		if (part->Fxmax[np]==0) {part->PF[np]=0;}
 		else {part->PF[np]=(part->Fxmax[np]-part->Fxmin[np])/(part->Fxmax[np]+part->Fxmin[np]);}
-		//fprintf(PF_check,"%e %e %e\n",part->PF[np],part->Fxmax[np],part->Fxmin[np]);
 	}
-	//fclose(PF_check);
+	//fclose(abs_check);
 }
 
 /*void check_x_pulse(void *params){

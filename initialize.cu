@@ -24,7 +24,7 @@ void initialize(int argc, char *argv[], void *params){
          else{
          part->M_for_K                 =       1.4;
 	 part->R_for_K                 =       R_NS;
-	 part->A_propto                =       4.5e8;
+	 part->A_propto                =       2.0e8;
 	 part->D_propto                =       3.8e4;
          part->birth_rate	= 	34;
 	 part->b_mean           =       275422870.33381635; //Tesla, value used in Igoshev et al. (2022)
