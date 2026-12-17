@@ -442,6 +442,51 @@ __global__ void compute_absorption_terms(double *gTempn, double *gTemps, double 
 
 }
 
+__global__ void compute_Fxmax_Fx_min(double *gFxmax,double *gFxmin,double *gzeta, double *galpha,double *gphi0, double *gL_xn, double *gL_xs, double gK, double *gjn, double *gjs, double *gdist, double *gabs_termn, double *gabs_terms){
+
+	long np;
+        int idx=threadIdx.x+blockIdx.x*NTHREAD;
+        long total_threads = gridDim.x*NTHREAD;
+        long size=(npulsar + total_threads - 1) / total_threads;
+        long start=idx*size;//long end=start+size;
+        long end=min(npulsar,start+size);
+	int phi;
+	double Fxn,Fxs;
+	double cos_i;
+	const double kpc2m=3.0856775807e19; //kpc to m
+        for(np=start;np<end;np++){
+		gFxmax[np]=0;
+		gFxmin[np]=1e55;
+		Fxn=0;
+		Fxs=0;
+		for(phi=0;phi<359;phi++){
+			cos_i=cos(gzeta[np])*cos(galpha[np])+sin(gzeta[np])*sin(galpha[np])*cos((phi*M_PI/180)-gphi0[np]);
+                	if (gjn[np]<M_PI/2){
+                        	if (cos_i>(-gK/(1.0-gK))){
+                                	Fxn=fabs(((1-gK)*cos_i+gK)*pow(1-gK,2.0)*(gL_xn[np]/(M_PI*sq(gdist[np]*kpc2m)))*gabs_termn[np]);
+                        	}
+                	}
+                	else if (gjn[np]>=M_PI/2){
+                         	if (cos_i<(gK/(1.0-gK))){
+                                	Fxn=fabs((-(1-gK)*cos_i+gK)*pow(1-gK,2.0)*(gL_xn[np]/(M_PI*sq(gdist[np]*kpc2m)))*gabs_termn[np]);
+                       		}
+                	}
+                	if (gjs[np]>=M_PI/2){
+                        	if (cos_i<(gK/(1.0-gK))){
+                                	Fxs=fabs((-(1-gK)*cos_i+gK)*pow(1-gK,2.0)*(gL_xs[np]/(M_PI*sq(gdist[np]*kpc2m)))*gabs_terms[np]);
+                        	}
+                	}
+                	else if (gjs[np]<M_PI/2){
+                        	if (cos_i>(-gK/(1.0-gK))){
+                                	Fxs=fabs(((1-gK)*cos_i+gK)*pow(1-gK,2.0)*(gL_xs[np]/(M_PI*sq(gdist[np]*kpc2m)))*gabs_terms[np]);
+                        	}
+                	}
+			if (Fxn+Fxs>gFxmax[np]) {gFxmax[np]=Fxn+Fxs;}
+			if (Fxn+Fxs<gFxmin[np] && Fxn+Fxs>0) {gFxmin[np]=Fxn+Fxs;}
+		}
+        }
+}
+
 int main(int argc, char **argv){
 
 	time_t start_time,end_time;
@@ -655,6 +700,7 @@ int main(int argc, char **argv){
         //pulse_profile_complete_2(&params); //Computes the pulse profile taking into account the DM + scattering + instrument
 	//time_t start_time_temp,end_time_temp;
         //time(&start_time_temp);
+	compute_phi_0(&params); //Compute the initial phase of each rotation of each pulsar
 	sky_temp_Fmin_fermi(&params); //Get the sky temperatur at the position (l,b) of the pulsar. Maps of Haslam et al. (1982), reworked by Remazailles et al. (2015) + get the sensitivity of Fermi/LAT at a given position with python code from fermi
         compute_nh_doro24(&params); //Compute the nh values for the pulsars using the map of Doroshenko 2024
 	//time(&end_time_temp);
@@ -665,7 +711,7 @@ int main(int argc, char **argv){
 	//time_t start_time_X,end_time_X;
         //time(&start_time_X);
 	X_telescope_sky_coverage(&params); //allows to get info if the pulsar's position was observed by either XMM-Newton or Chandra
-	compute_temp_hotspot(&params); //Compute the temperature of the hotspots
+	compute_hotspot_rTL(&params); //Compute the hotspots characteristics
 	double *gTempn;double *gTemps;double *gNh;double *gabs_termn;double *gabs_terms;double *gx_leg_pts;double *gw_leg_pts;double *gE_wilms;double *gsigma_wilms;
 	double *abs_termn_bis;double *abs_terms_bis;
 	cudaMalloc((void**)&gTempn,sizeof(double)*params.Npulsars);
@@ -707,6 +753,60 @@ int main(int argc, char **argv){
 
 	free(abs_termn_bis);free(abs_terms_bis);free(x_leg_pts);free(w_leg_pts);
 	cudaStatus = cudaGetLastError();
+        if (cudaStatus != cudaSuccess) {
+                fprintf(stderr, "Error CUDA : %s\n", cudaGetErrorString(cudaStatus));
+        // handle the error
+        }
+        cudaDeviceSynchronize();
+
+	double *gFxmax;double *gFxmin;double *gzeta;double *galpha;double *gphi0;double *gL_xn;double *gL_xs;double *gjn;double *gjs;
+	double *gdist; double *gabs_termn; double *gabs_terms;
+        double *Fxmin_bis;double *Fxmax_bis;
+	double gK=(2*(G_grav*1e9)*params.M_for_K*MSUN)/(params.R_for_K*sq(SI_C));
+        cudaMalloc((void**)&gFxmax,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&gFxmin,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&gzeta,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&gabs_termn,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&gabs_terms,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&galpha,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&gphi0,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&gL_xn,sizeof(double)*params.Npulsars);
+        cudaMalloc((void**)&gL_xs,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gjs,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gjn,sizeof(double)*params.Npulsars);
+	cudaMalloc((void**)&gdist,sizeof(double)*params.Npulsars);
+
+        Fxmin_bis=(double *)calloc(params.Npulsars,sizeof(double));
+        Fxmax_bis=(double *)calloc(params.Npulsars,sizeof(double));
+
+        cudaMemcpy(gzeta,params.xi,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(galpha,params.alpha,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(gphi0,params.phi_0,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(gabs_termn,params.abs_termn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(gabs_terms,params.abs_terms,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(gL_xn,params.L_xn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(gL_xs,params.L_xs,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(gjn,params.jn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+        cudaMemcpy(gjs,params.js,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gdist,params.distance,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+
+        compute_Fxmax_Fx_min<<<dimgrid,dimblock>>>(gFxmax,gFxmin,gzeta,galpha,gphi0,gL_xn,gL_xs,gK,gjn,gjs,gdist,gabs_termn,gabs_terms);
+        printf("launch=%s\n",cudaGetErrorString(cudaGetLastError()));
+        printf("sync=%s\n",cudaGetErrorString(cudaDeviceSynchronize()));
+        cudaDeviceSynchronize();
+
+	cudaMemcpy(Fxmax_bis,gFxmax,params.Npulsars*sizeof(double),cudaMemcpyDeviceToHost);
+        cudaMemcpy(Fxmin_bis,gFxmin,params.Npulsars*sizeof(double),cudaMemcpyDeviceToHost);
+
+        cudaFree(gFxmax);cudaFree(gFxmin);cudaFree(gzeta);cudaFree(gabs_termn);cudaFree(gabs_terms);cudaFree(galpha);cudaFree(gphi0);cudaFree(gL_xn);cudaFree(gL_xs);
+	cudaFree(gjn);cudaFree(gjs);cudaFree(gdist);
+        for(int p=0;k<params.Npulsars;p++){
+                params.Fxmax[p]=Fxmax_bis[p];
+                params.Fxmin[p]=Fxmin_bis[p];
+        }
+
+        free(Fxmax_bis);free(Fxmin_bis);
+        cudaStatus = cudaGetLastError();
         if (cudaStatus != cudaSuccess) {
                 fprintf(stderr, "Error CUDA : %s\n", cudaGetErrorString(cudaStatus));
         // handle the error
@@ -815,6 +915,12 @@ int main(int argc, char **argv){
 	free(params.sigma_wilms);
 	free(params.abs_termn);
 	free(params.abs_terms);
+	free(params.f_x);
+	free(params.f_y);
+	free(params.f_z);
+	free(params.phi_0);
+	free(params.L_xn);
+	free(params.L_xs);
 
 	gsl_integration_workspace_free(params.w);
 	gsl_rng_free(params.r);

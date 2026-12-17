@@ -1,4 +1,5 @@
 void distrib_vinit(void *params);
+void compute_phi_0(void *params);
 __device__ double phi_tot(void *params,long np);
 __device__ double tot_energy(void *params,long np);
 __device__ void phi_1(void *params,double phi1[3],long np);

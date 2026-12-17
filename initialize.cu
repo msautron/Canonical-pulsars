@@ -250,5 +250,17 @@ void initialize(int argc, char *argv[], void *params){
                 if (part->abs_termn== NULL) printf("abs_termn: allocation failed");
        part->abs_terms= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
                 if (part->abs_terms== NULL) printf("abs_terms: allocation failed");
+       part->f_x= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->f_x== NULL) printf("f_x: allocation failed");
+       part->f_y= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->f_y== NULL) printf("f_y: allocation failed");
+       part->f_z= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->f_z== NULL) printf("f_z: allocation failed");
+       part->phi_0= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->phi_0== NULL) printf("phi_0: allocation failed");
+       part->L_xn= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->L_xn== NULL) printf("L_xn: allocation failed");
+       part->L_xs= (double *)calloc(part->Npulsars,sizeof(double)); // (*part->Pinit first elemenet of the table) initialize pointer (allocate)
+                if (part->L_xs== NULL) printf("L_xs: allocation failed");
  
 }

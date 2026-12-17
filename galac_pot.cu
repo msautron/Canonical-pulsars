@@ -64,6 +64,10 @@ void distrib_vinit(void *params){ //Give an initial speed to a pulsar
        part->n_mu_x[np]=part->n_mu_x[np]/norm_nmu;
        part->n_mu_y[np]=part->n_mu_y[np]/norm_nmu;
        part->n_mu_z[np]=part->n_mu_z[np]/norm_nmu;
+       //Computation of vector f, orthogonal to both e and n_omega
+       part->f_x[np]=part->n_omega_y[np]*part->ez[np]-part->n_omega_z[np]*part->ey[np];
+       part->f_y[np]=part->n_omega_z[np]*part->ex[np]-part->n_omega_x[np]*part->ez[np];
+       part->f_z[np]=part->n_omega_x[np]*part->ey[np]-part->n_omega_y[np]*part->ex[np];
        //Unit vector for north hotspot -> shifted from the magnetic axis method, chosen area 
        //cos_theta_bis=cos(acos(cos_theta)+(M_PI*deg_var/180)*gsl_rng_uniform(part->r)-(M_PI*deg_var*0.5/180));
        p_n=gsl_rng_uniform(part->r);
@@ -139,6 +143,19 @@ void distrib_vinit(void *params){ //Give an initial speed to a pulsar
        v=-1;
 
     }
+}
+
+void compute_phi_0(void *params){
+
+       struct func_params *part= (struct func_params*)params;
+       long np;
+       double scal_prod_nf,scal_prod_ne;
+       for(np=0;np<part->Npulsars;np++){
+           scal_prod_nf=part->f_x[np]*part->nx[np]+part->f_y[np]*part->ny[np]+part->f_z[np]*part->nz[np];
+	   scal_prod_ne=part->ex[np]*part->nx[np]+part->ey[np]*part->ny[np]+part->ez[np]*part->nz[np];
+           part->phi_0[np]=atan2(scal_prod_nf,scal_prod_ne);
+       }
+
 }
 
 /*__device__ double phi_tot(double *gx,double *gy,double *gz,int np){ //Compute the gravitational potential felt by a pulsar

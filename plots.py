@@ -54,6 +54,16 @@ with open(f"{path_data}P_Pdot_positions.txt","r") as f:
 with open(f"{path_data}P_Pdot_positions.txt","r") as f:
     data_type=re.findall(reg_2,f.read())
 
+### For Alex paper
+
+#with open(f"{path_data}all_pulsar_info.txt","r") as f:
+#    data_all=re.findall(reg_1,f.read())
+
+#with open(f"{path_data}P_Pdot_positions.txt","r") as f:
+#    data_type_all=re.findall(reg_2,f.read())
+
+###
+
 with open(f"{path_data}Fg_flux.txt","r") as f:
     fg_data=re.findall(reg_4,f.read())
 
@@ -317,6 +327,44 @@ for i in range(int(len(data)/20)):
     vy0+=[data[20*i+17]] #Velocity on the y-absciss of the pulsar initially, in km/s
     vz0+=[data[20*i+18]] #Velocity on the z-absciss of the pulsar initially, in km/s
     PA+=[(180/np.pi)*np.arccos(data[20*i+19])]
+
+#For Alex paper 
+type_pulsar_all,P_all,P_dot_all,x_all,y_all,z_all,age_all,error_all,distance_all,longitude_all,latitude_all,cos_alpha0_all,cos_alpha_all=[],[],[],[],[],[],[],[],[],[],[],[],[]
+Bf_all,vx_all,vy_all,vz_all,vx0_all,vy0_all,vz0_all,PA_all=[],[],[],[],[],[],[],[]
+for i in range(len(data_type_all)):
+    var2+=data_type_all[i][1]
+    type_pulsar_all+=[int(var2)]
+    var2=''
+
+
+for i in range(len(data_all)):
+    for j in range(len(data_all[i])-1):
+        var+=data_all[i][j]
+    data_all[i]=float(var)
+    var=''
+
+for i in range(int(len(data_all)/20)):
+    P_all+=[data_all[20*i]]    #Period of rotation of the pulsar in seconds
+    P_dot_all+=[data_all[20*i+1]]  #Period derivative of rotation of the pulsar, no units
+    x_all+=[data_all[20*i+2]]#Position on the x-absciss relative to the sun in the galactocentric frame in kpc
+    y_all+=[data_all[20*i+3]]#Position on the y-absciss relative to the sun in the galactocentric frame in kpc
+    age_all+=[data_all[20*i+4]] #Age of the pulsar in seconds
+    error_all+=[data_all[20*i+5]] #error on the positions of the pulsars (error computed with the energy)
+    distance_all+=[data_all[20*i+6]] #Distance to the galactic center in kpc
+    longitude_all+=[data_all[20*i+7]] #galactic latitude in degrees
+    latitude_all+=[data_all[20*i+8]] #galactic longitude in degrees
+    cos_alpha0_all+=[data_all[20*i+9]] #cosinus of the initial inclination angle
+    cos_alpha_all+=[np.cos(data_all[20*i+10])] #cosinus of the inclination angle after all the evolution
+    Bf_all+=[data_all[20*i+11]] #Magnetic field of the pulsar today, in tesla
+    z_all+=[data_all[20*i+12]] #Position on the z-absciss relative to the sun in the galactocentric frame in kpc
+    vx_all+=[data_all[20*i+13]] #Velocity on the x-absciss of the pulsar today, in km/s
+    vy_all+=[data_all[20*i+14]] #Velocity on the y-absciss of the pulsar today, in km/s
+    vz_all+=[data_all[20*i+15]] #Velocity on the z-absciss of the pulsar today, in km/s
+    vx0_all+=[data_all[20*i+16]] #Velocity on the x-absciss of the pulsar initially, in km/s
+    vy0_all+=[data_all[20*i+17]] #Velocity on the y-absciss of the pulsar initially, in km/s
+    vz0_all+=[data_all[20*i+18]] #Velocity on the z-absciss of the pulsar initially, in km/s
+    PA_all+=[(180/np.pi)*np.arccos(data_all[20*i+19])]
+
 
 #Computation of characteristic age
 charac_age,log_charac_age,P_old_charac=[],[],[]
@@ -1079,11 +1127,11 @@ plt.close()
 
 #cos(alpha0) and cos(alpha) histogram
 plt.figure(16)
-plt.hist(cos_alpha,bins=20,range=(-1,1),edgecolor='red',color='red',alpha=0.5,histtype='step',label=r'cos($\chi$)')
-plt.hist(cos_alpha0,bins=20,range=(-1,1),edgecolor='blue',color='blue',alpha=0.5,histtype='step',label=r'cos($\chi_0$)')
+plt.hist(cos_alpha,bins=20,range=(-1,1),edgecolor='red',color='red',alpha=0.5,histtype='step',label=r'cos($\alpha$)')
+plt.hist(cos_alpha0,bins=20,range=(-1,1),edgecolor='blue',color='blue',alpha=0.5,histtype='step',label=r'cos($\alpha_0$)')
 plt.legend()
-plt.xlabel(r'cos($\chi$) and cos($\chi_0$)')
-plt.ylabel('Number of pulsars')
+plt.xlabel(r'cos($\alpha$)')
+plt.ylabel('Number of pulsars (detected)')
 plt.savefig(f'{path_data}histo_cosalpha.pdf')
 plt.close()
 
@@ -1544,22 +1592,23 @@ plt.close()
 
 #tau_MHD=f(tc)
 #chi=f(tau^MHD_align)
-#norm=mpl.colors.Normalize(vmin=0,vmax=90)
-#plt.figure(45)
+norm=mpl.colors.Normalize(vmin=0,vmax=90)
+plt.figure(45)
 #sc1=plt.scatter(tc_alex_sample,np.log10(tau_MHD_alex_sample),c=alpha_tab['Alpha(deg)'],cmap='plasma',norm=norm,marker='o',s=5,label=r'Observed sample',zorder=2)
-#sc2=plt.scatter(charac_age,tau_MHD_align,c=alpha_all,marker='o',cmap='plasma',norm=norm,s=5,label=r'Simulation',zorder=1)
+sc2=plt.scatter(charac_age,tau_MHD_align,c=alpha_all,marker='o',cmap='plasma',norm=norm,s=5,label=r'Simulation',zorder=1)
+cbar=plt.colorbar(sc2)
 #cbar=plt.colorbar(sc1)
-#cbar.set_label(r'$\alpha$ in °')
+cbar.set_label(r'$\alpha$ in °')
 #plt.scatter(tc_alex_sample,np.log10(tau_MHD_alex_sample),c='red',marker='o',s=5,label=r'Observed sample',zorder=2)
 #plt.scatter(charac_age,tau_MHD_align,c='blue',marker='o',s=5,label=r'Simulation',zorder=1)
-#plt.xlabel(r'$\tau_c$ in yr')
-#plt.legend(fontsize='small')
-#plt.ylabel(r'$\log\left(\tau_{\rm align}^{\rm MHD}\right)$ ($\tau_{\rm align}^{\rm MHD}$ in yr)')
-#plt.ylim(2,15)
-#plt.xlim(1e3,1e10)
-#plt.xscale('log')
-#plt.savefig('tc_tauMHD.pdf',dpi=300)
-#plt.close()
+plt.xlabel(r'$\tau_c$ in yr')
+plt.legend(fontsize='small')
+plt.ylabel(r'$\log\left(\tau_{\rm align}^{\rm MHD}\right)$ ($\tau_{\rm align}^{\rm MHD}$ in yr)')
+plt.ylim(2,15)
+plt.xlim(1e3,1e10)
+plt.xscale('log')
+plt.savefig(f'{path_data}tc_tauMHD.pdf',dpi=300)
+plt.close()
 
 #log(rho) vs log(P) (Alex data)
 #fit
@@ -1644,3 +1693,24 @@ plt.xlabel(r'$L_{\gamma}$ in erg/s')
 plt.ylabel('Number of pulsars')
 plt.savefig(f'{path_data}histo_Lgamma.pdf')
 plt.close()
+
+#cos(alpha0) and cos(alpha) histogram (all pop)
+#plt.figure(50)
+#plt.hist(cos_alpha_all,bins=20,range=(-1,1),edgecolor='red',color='red',alpha=0.5,histtype='step',label=r'cos($\alpha$)')
+#plt.hist(cos_alpha0_all,bins=20,range=(-1,1),edgecolor='blue',color='blue',alpha=0.5,histtype='step',label=r'cos($\alpha_0$)')
+#plt.legend()
+#plt.xlabel(r'cos($\alpha$)')
+#plt.ylabel('Number of pulsars (complete population)')
+#plt.savefig(f'{path_data}histo_cosalpha_all.pdf')
+#plt.close()
+
+#cos(alpha0) and cos(alpha) histogram (all pop log scale)
+#plt.figure(51)
+#plt.hist(cos_alpha_all,bins=20,range=(-1,1),edgecolor='red',color='red',alpha=0.5,histtype='step',label=r'cos($\alpha$)')
+#plt.hist(cos_alpha0_all,bins=20,range=(-1,1),edgecolor='blue',color='blue',alpha=0.5,histtype='step',label=r'cos($\alpha_0$)')
+#plt.legend()
+#plt.yscale('log')
+#plt.xlabel(r'cos($\alpha$)')
+#plt.ylabel('Number of pulsars (complete population)')
+#plt.savefig(f'{path_data}histo_cosalpha_all_log.pdf')
+#plt.close()

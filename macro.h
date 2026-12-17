@@ -12,6 +12,12 @@
 
 struct func_params{
 
+	double *L_xn; //Luminosity of the north spot 
+	double *L_xs; //Luminosity of the south spot
+	double *f_x; //Components of the vector orthogonal to n_omega and e
+	double *f_y;
+	double *f_z;
+	double *phi_0; //Initial phase of the rotation 
 	double *abs_termn; //absorption term for the north hotspot
 	double *abs_terms; //absorption term for the south hotspot
 	double *E_wilms; //Energy in the csv containing the sigma values (Wilms et al. (2000))
