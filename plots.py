@@ -329,41 +329,41 @@ for i in range(int(len(data)/20)):
     PA+=[(180/np.pi)*np.arccos(data[20*i+19])]
 
 #For Alex paper 
-type_pulsar_all,P_all,P_dot_all,x_all,y_all,z_all,age_all,error_all,distance_all,longitude_all,latitude_all,cos_alpha0_all,cos_alpha_all=[],[],[],[],[],[],[],[],[],[],[],[],[]
-Bf_all,vx_all,vy_all,vz_all,vx0_all,vy0_all,vz0_all,PA_all=[],[],[],[],[],[],[],[]
-for i in range(len(data_type_all)):
-    var2+=data_type_all[i][1]
-    type_pulsar_all+=[int(var2)]
-    var2=''
+#type_pulsar_all,P_all,P_dot_all,x_all,y_all,z_all,age_all,error_all,distance_all,longitude_all,latitude_all,cos_alpha0_all,cos_alpha_all=[],[],[],[],[],[],[],[],[],[],[],[],[]
+#Bf_all,vx_all,vy_all,vz_all,vx0_all,vy0_all,vz0_all,PA_all=[],[],[],[],[],[],[],[]
+#for i in range(len(data_type_all)):
+#    var2+=data_type_all[i][1]
+#    type_pulsar_all+=[int(var2)]
+#    var2=''
 
 
-for i in range(len(data_all)):
-    for j in range(len(data_all[i])-1):
-        var+=data_all[i][j]
-    data_all[i]=float(var)
-    var=''
+#for i in range(len(data_all)):
+#    for j in range(len(data_all[i])-1):
+#        var+=data_all[i][j]
+#    data_all[i]=float(var)
+#    var=''
 
-for i in range(int(len(data_all)/20)):
-    P_all+=[data_all[20*i]]    #Period of rotation of the pulsar in seconds
-    P_dot_all+=[data_all[20*i+1]]  #Period derivative of rotation of the pulsar, no units
-    x_all+=[data_all[20*i+2]]#Position on the x-absciss relative to the sun in the galactocentric frame in kpc
-    y_all+=[data_all[20*i+3]]#Position on the y-absciss relative to the sun in the galactocentric frame in kpc
-    age_all+=[data_all[20*i+4]] #Age of the pulsar in seconds
-    error_all+=[data_all[20*i+5]] #error on the positions of the pulsars (error computed with the energy)
-    distance_all+=[data_all[20*i+6]] #Distance to the galactic center in kpc
-    longitude_all+=[data_all[20*i+7]] #galactic latitude in degrees
-    latitude_all+=[data_all[20*i+8]] #galactic longitude in degrees
-    cos_alpha0_all+=[data_all[20*i+9]] #cosinus of the initial inclination angle
-    cos_alpha_all+=[np.cos(data_all[20*i+10])] #cosinus of the inclination angle after all the evolution
-    Bf_all+=[data_all[20*i+11]] #Magnetic field of the pulsar today, in tesla
-    z_all+=[data_all[20*i+12]] #Position on the z-absciss relative to the sun in the galactocentric frame in kpc
-    vx_all+=[data_all[20*i+13]] #Velocity on the x-absciss of the pulsar today, in km/s
-    vy_all+=[data_all[20*i+14]] #Velocity on the y-absciss of the pulsar today, in km/s
-    vz_all+=[data_all[20*i+15]] #Velocity on the z-absciss of the pulsar today, in km/s
-    vx0_all+=[data_all[20*i+16]] #Velocity on the x-absciss of the pulsar initially, in km/s
-    vy0_all+=[data_all[20*i+17]] #Velocity on the y-absciss of the pulsar initially, in km/s
-    vz0_all+=[data_all[20*i+18]] #Velocity on the z-absciss of the pulsar initially, in km/s
-    PA_all+=[(180/np.pi)*np.arccos(data_all[20*i+19])]
+#for i in range(int(len(data_all)/20)):
+#    P_all+=[data_all[20*i]]    #Period of rotation of the pulsar in seconds
+#    P_dot_all+=[data_all[20*i+1]]  #Period derivative of rotation of the pulsar, no units
+#    x_all+=[data_all[20*i+2]]#Position on the x-absciss relative to the sun in the galactocentric frame in kpc
+#    y_all+=[data_all[20*i+3]]#Position on the y-absciss relative to the sun in the galactocentric frame in kpc
+#    age_all+=[data_all[20*i+4]] #Age of the pulsar in seconds
+#    error_all+=[data_all[20*i+5]] #error on the positions of the pulsars (error computed with the energy)
+#    distance_all+=[data_all[20*i+6]] #Distance to the galactic center in kpc
+#    longitude_all+=[data_all[20*i+7]] #galactic latitude in degrees
+#    latitude_all+=[data_all[20*i+8]] #galactic longitude in degrees
+#    cos_alpha0_all+=[data_all[20*i+9]] #cosinus of the initial inclination angle
+#    cos_alpha_all+=[np.cos(data_all[20*i+10])] #cosinus of the inclination angle after all the evolution
+#    Bf_all+=[data_all[20*i+11]] #Magnetic field of the pulsar today, in tesla
+#    z_all+=[data_all[20*i+12]] #Position on the z-absciss relative to the sun in the galactocentric frame in kpc
+#    vx_all+=[data_all[20*i+13]] #Velocity on the x-absciss of the pulsar today, in km/s
+#    vy_all+=[data_all[20*i+14]] #Velocity on the y-absciss of the pulsar today, in km/s
+#    vz_all+=[data_all[20*i+15]] #Velocity on the z-absciss of the pulsar today, in km/s
+#    vx0_all+=[data_all[20*i+16]] #Velocity on the x-absciss of the pulsar initially, in km/s
+#    vy0_all+=[data_all[20*i+17]] #Velocity on the y-absciss of the pulsar initially, in km/s
+#    vz0_all+=[data_all[20*i+18]] #Velocity on the z-absciss of the pulsar initially, in km/s
+#    PA_all+=[(180/np.pi)*np.arccos(data_all[20*i+19])]
 
 
 #Computation of characteristic age

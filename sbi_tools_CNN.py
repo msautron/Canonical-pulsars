@@ -39,7 +39,9 @@ def simulator(params):
     posteriors.
     """
     var=''
+    var2=''
     reg_1=re.compile("-*.{12}[|]{1}")
+    reg_2=re.compile("[|]{1}.{1}[|]{1}")
     X_data_PPdot_r=np.zeros((32,32,1),dtype='float32')
     X_data_PPdot_x=np.zeros((32,32,1),dtype='float32')
     #try:
@@ -79,19 +81,42 @@ def simulator(params):
     with open(f"{path_data}P_Pdot_positions.txt","r") as f:
         data=re.findall(reg_1,f.read())
 
+    with open(f"{path_data}P_Pdot_positions.txt","r") as f:
+        data_type=re.findall(reg_2,f.read())
+
+    type_pulsar=[]
+    for i in range(len(data_type)):
+        var2+=data_type[i][1]
+        type_pulsar+=[int(var2)]
+        var2=''
+
     for i in range(len(data)):
         for j in range(len(data[i])-1):
             var+=data[i][j]
         data[i]=float(var)
         var=''
 
-    P,P_dot=[],[]
+    P,P_dot,P_all,P_dotall=[],[],[],[]
     for i in range(int(len(data)/20)):
-        P+=[data[20*i]]    #Period of rotation of the pulsar in seconds
-        P_dot+=[data[20*i+1]]  #Period derivative of rotation of the pulsar, no units
+        P_all+=[data[20*i]]    #Period of rotation of the pulsar in seconds
+        P_dotall+=[data[20*i+1]]  #Period derivative of rotation of the pulsar, no units
+
+    for i in range(len(P_all)):
+        if type_pulsar[i]==1:
+            P.append(P_all[i])
+            P_dot.append(P_dotall[i])
 
     with open(f"{path_data}x_file.txt","r") as f:
         data_x=re.findall(reg_1,f.read())
+
+    with open(f"{path_data}x_file.txt","r") as f:
+        data_type_x=re.findall(reg_2,f.read())
+
+    type_pulsar_x=[]
+    for i in range(len(data_type_x)):
+        var2+=data_type_x[i][1]
+        type_pulsar_x+=[int(var2)]
+        var2='' 
 
     for i in range(len(data_x)):
         for j in range(len(data_x[i])-1):
@@ -99,10 +124,15 @@ def simulator(params):
         data_x[i]=float(var)
         var=''
 
-    P_x,P_dot_x=[],[]
+    P_x_all,P_dot_x_all,P_x,P_dot_x=[],[],[],[]
     for i in range(int(len(data_x)/20)):
-        P_x+=[data_x[20*i]]    #Period of rotation of the pulsar in seconds
-        P_dot_x+=[data_x[20*i+1]]  #Period derivative of rotation of the pulsar, no units
+        P_x_all+=[data_x[20*i]]    #Period of rotation of the pulsar in seconds
+        P_dot_x_all+=[data_x[20*i+1]]  #Period derivative of rotation of the pulsar, no units
+
+    for i in range(len(P_x_all)):
+        if type_pulsar_x[i]!=4:
+            P_x.append(P_x_all[i])
+            P_dot_x.append(P_dot_x_all[i])
 
     #Get the density maps
     H,X,Y,_=plt.hist2d(np.log10(P),np.log10(P_dot),bins=(32,32),
@@ -536,7 +566,7 @@ def SBI_from_datafiles(prior,validation,show):
         data_X['LX_upper_limit'] = [str(x).startswith('<') for x in data_X['LX']]
         data_X['LX'] = [float(str(x).replace('<','')) for x in data_X['LX']]
         data_X['LX']=data_X['LX']*1e-7
-        mask=data_X['Spectrum_BB'] == 1
+        mask=((data_X['Spectrum_BB'] == 1) & (data_X['Type'] != 4)) 
         data_X_fil=data_X[mask]
         data_X=data_X_fil
 

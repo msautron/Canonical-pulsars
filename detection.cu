@@ -454,7 +454,7 @@ void detection_X(void *params){
 	FILE *info_supp=NULL;
 	long count_X=0;
 	long count_X_pulse=0;
-	long count_gx=0;long count_rgx=0;long count_gx_rgx=0;
+	long count_gx=0;long count_rgx=0;long count_gx_rgx_rx=0;long count_rx=0;
 	double xi,alpha;
 	FILE *PF_check=NULL;
 	char *path="/work/p19056/p19056strn/data_cano_pop/";
@@ -479,6 +479,7 @@ void detection_X(void *params){
 				count_X_pulse+=1;
 			}
 			if(part->detec_rad[np]==1){
+				count_rx+=1;
 				if (part->see_n[np]==1 && part->see_s[np]==1){
 					fprintf(x_file2,"%e %e %e %e %e %e %e %e %e %e %e %e %e %e\n",part->cos_in[np],part->Temp_n[np],part->r_hn[np],part->Fx[np],xi,part->cos_is[np],part->theta_n[np],part->phi_n[np],part->theta_s[np],part->phi_s[np],part->mu_hot_ang1[np],part->mu_hot_ang2[np],part->r_hs[np],part->Temp_s[np]);
 					fprintf(x_file,"%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|%e|1|\n",part->period[np],part->Pdot[np],part->x[np],part->y[np],part->age_pulsar[np],part->err_rel_g[np],part->dist[np],part->gl[np],part->gb[np],part->cos_a0[np],part->alpha[np],part->B[np],part->z[np],part->vx[np],part->vy[np],part->vz[np],part->vx0[np],part->vy0[np],part->vz0[np],part->PA[np]);
@@ -550,12 +551,12 @@ void detection_X(void *params){
 			}
 		}
 	}
-	count_gx_rgx=count_gx+count_rgx;
+	count_gx_rgx_rx=count_gx+count_rgx+count_rx;
 	fclose(x_file);
 	fclose(x_file2);
 	fclose(PF_check);
 	printf("# Total number of pulsars emitting in thermal X-rays detected %ld \n",count_X);
-	printf("# Total number of pulsars detected in thermal X-rays which are pulsating %ld \n",count_X_pulse);fprintf(info_supp,"%ld\n%ld\n",count_X_pulse,count_gx_rgx);
+	printf("# Total number of pulsars detected in thermal X-rays which are pulsating %ld \n",count_X_pulse);fprintf(info_supp,"%ld\n%ld\n",count_X_pulse,count_gx_rgx_rx);
 	fclose(info_supp);
 }
 
@@ -1060,31 +1061,31 @@ void X_flux(void *params){
 		//fprintf(abs_check,"%e %e\n",part->abs_termn[np],part->abs_terms[np]);
 		part->Fx[np]=0;
 		part->see_n[np]=0;part->see_s[np]=0;
-		js=part->js[np];jn=part->jn[np];zeta=part->xi[np];
+		js=part->js[np];jn=part->jn[np];
 		part->cos_in[np]=part->nx[np]*part->n_nx[np]+part->ny[np]*part->n_ny[np]+part->nz[np]*part->n_nz[np];
 		part->cos_is[np]=part->nx[np]*part->n_sx[np]+part->ny[np]*part->n_sy[np]+part->nz[np]*part->n_sz[np];
 		//Nh=3e19*part->DM[np]; //He, Ng & Kaspi (2013) relation 
 		if (jn<M_PI/2){
 			if (part->cos_in[np]>(-K/(1.0-K))){
-				part->Fx[np]+=((1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np];
+				part->Fx[np]+=((1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(part->L_xn[np]/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np];
 				part->see_n[np]=1;
 			}
 		}
 		else if (jn>=M_PI/2){
 			 if (part->cos_in[np]<(K/(1.0-K))){
-                                part->Fx[np]+=(-(1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(L_xn/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np];
+                                part->Fx[np]+=(-(1-K)*part->cos_in[np]+K)*pow(1-K,2.0)*(part->L_xn[np]/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_termn[np];
 				part->see_n[np]=1;
                         }
 		}
 		if (js>=M_PI/2){
 			if (part->cos_is[np]<(K/(1.0-K))){
-				part->Fx[np]+=(-(1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np];
+				part->Fx[np]+=(-(1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(part->L_xs[np]/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np];
 				part->see_s[np]=1;
 			}
 		}
 		else if (js<M_PI/2){
 			if (part->cos_is[np]>(-K/(1.0-K))){
-                                part->Fx[np]+=((1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(L_xs/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np];
+                                part->Fx[np]+=((1-K)*part->cos_is[np]+K)*pow(1-K,2.0)*(part->L_xs[np]/(M_PI*sq(part->dist[np]*kpc2m)))*part->abs_terms[np];
 				part->see_s[np]=1;
                         }
 		}

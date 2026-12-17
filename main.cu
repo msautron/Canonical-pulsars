@@ -442,7 +442,7 @@ __global__ void compute_absorption_terms(double *gTempn, double *gTemps, double 
 
 }
 
-__global__ void compute_Fxmax_Fx_min(double *gFxmax,double *gFxmin,double *gzeta, double *galpha,double *gphi0, double *gL_xn, double *gL_xs, double gK, double *gjn, double *gjs, double *gdist, double *gabs_termn, double *gabs_terms){
+__global__ void compute_Fxmax_Fx_min(double *gFxmax,double *gFxmin,double *gzeta, double *galpha,double *gphi0, double *gL_xn, double *gL_xs, double gK, double *gjn, double *gjs, double *gdist, double *gabs_termn, double *gabs_terms,long npulsar){
 
 	long np;
         int idx=threadIdx.x+blockIdx.x*NTHREAD;
@@ -759,8 +759,8 @@ int main(int argc, char **argv){
         }
         cudaDeviceSynchronize();
 
-	double *gFxmax;double *gFxmin;double *gzeta;double *galpha;double *gphi0;double *gL_xn;double *gL_xs;double *gjn;double *gjs;
-	double *gdist; double *gabs_termn; double *gabs_terms;
+	double *gFxmax;double *gFxmin;double *gzeta;double *gphi0;double *gL_xn;double *gL_xs;double *gjn;double *gjs;
+	double *gdist;
         double *Fxmin_bis;double *Fxmax_bis;
 	double gK=(2*(G_grav*1e9)*params.M_for_K*MSUN)/(params.R_for_K*sq(SI_C));
         cudaMalloc((void**)&gFxmax,sizeof(double)*params.Npulsars);
@@ -788,9 +788,9 @@ int main(int argc, char **argv){
         cudaMemcpy(gL_xs,params.L_xs,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
         cudaMemcpy(gjn,params.jn,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
         cudaMemcpy(gjs,params.js,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
-	cudaMemcpy(gdist,params.distance,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
+	cudaMemcpy(gdist,params.dist,params.Npulsars*sizeof(double),cudaMemcpyHostToDevice);
 
-        compute_Fxmax_Fx_min<<<dimgrid,dimblock>>>(gFxmax,gFxmin,gzeta,galpha,gphi0,gL_xn,gL_xs,gK,gjn,gjs,gdist,gabs_termn,gabs_terms);
+        compute_Fxmax_Fx_min<<<dimgrid,dimblock>>>(gFxmax,gFxmin,gzeta,galpha,gphi0,gL_xn,gL_xs,gK,gjn,gjs,gdist,gabs_termn,gabs_terms,params.Npulsars);
         printf("launch=%s\n",cudaGetErrorString(cudaGetLastError()));
         printf("sync=%s\n",cudaGetErrorString(cudaDeviceSynchronize()));
         cudaDeviceSynchronize();
@@ -800,7 +800,7 @@ int main(int argc, char **argv){
 
         cudaFree(gFxmax);cudaFree(gFxmin);cudaFree(gzeta);cudaFree(gabs_termn);cudaFree(gabs_terms);cudaFree(galpha);cudaFree(gphi0);cudaFree(gL_xn);cudaFree(gL_xs);
 	cudaFree(gjn);cudaFree(gjs);cudaFree(gdist);
-        for(int p=0;k<params.Npulsars;p++){
+        for(int p=0;p<params.Npulsars;p++){
                 params.Fxmax[p]=Fxmax_bis[p];
                 params.Fxmin[p]=Fxmin_bis[p];
         }

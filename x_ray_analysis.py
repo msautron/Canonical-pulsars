@@ -104,7 +104,7 @@ print(f'Number of X-ray only pulsars: {nb_X2}\nNumber of Radio/X-ray pulsars: {n
 print(f'Number of pulsating X-ray sources: {nb_pulse2}')
 
 with open(f"{path_data}info_supp_obs.txt","a") as f:
-    f.write(f'{nb_GX2+nb_RGX2}\n{nb_pulse2}\n')
+    f.write(f'{nb_GX2+nb_RGX2+nb_RX2}\n{nb_pulse2}\n')
 
 #Simulation data
 P,P_dot,x,y,age,error,type_pulsar,distance,latitude,longitude,cos_alpha0,cos_alpha,Bf,z,vx,vy,vz,vx0,vy0,vz0,PA=[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[] #Refers to the simulation data
@@ -163,6 +163,12 @@ for i in range(int(len(data)/20)):
     vy0+=[data[20*i+17]] #Velocity on the y-absciss of the pulsar initially, in km/s
     vz0+=[data[20*i+18]] #Velocity on the z-absciss of the pulsar initially, in km/s
     PA+=[(180/np.pi)*np.arccos(data[20*i+19])]
+
+P_noonlyX,Pdot_noonlyX=[],[]
+for i in range(len(P)):
+    if type_pulsar|i]!=4:
+        P_noonlyX.append(P[i])
+        Pdot_noonlyX.append(P_dot[i])
 
 count_x_sim,count_rgx_sim,count_rx_sim,count_gx_sim=0,0,0,0
 for i in range(len(type_pulsar)):
@@ -233,19 +239,33 @@ all_T=np.array(all_T,dtype=float)
 count_big_T=(all_T>7e6).sum()
 print(count_big_T)
 
+rhn_fil,Tn_fil,rhs_fil,Ts_fil=[],[],[],[]
+for i in range(len(r_hn)):
+    if type_pulsar[i]!=4:
+        rhn_fil.append(r_hn[i])
+        Tn_fil.append(T_n[i])
+        rhs_fil.append(r_hs[i])
+        Ts_fil.append(T_s[i])
+
 Lx_BB=[]
 sigma=5.67e-8
+for i in range(len(rhn_fil)):
+    if (rhn_fil[i]!=None and rhs_fil[i]!=None):
+        Lx_BB.append((np.pi*(rhn_fil[i])**2*sigma*Tn_fil[i]**4)+(np.pi*(rhs_fil[i])**2*sigma*Ts_fil[i]**4))
+    elif (rhs_fil[i]!=None and rhn_fil[i]==None):
+        Lx_BB.append(np.pi*(rhs_fil[i])**2*sigma*Ts_fil[i]**4)
+    elif (rhs_fil[i]==None and rhn_fil[i]!=None):
+        Lx_BB.append(np.pi*(rhn_fil[i])**2*sigma*Tn_fil[i]**4)
+
+F_x_fil,distance_fil=[],[]
 for i in range(len(F_x)):
-    if (r_hn[i]!=None and r_hs[i]!=None):
-        Lx_BB.append((np.pi*(r_hn[i])**2*sigma*T_n[i]**4)+(np.pi*(r_hs[i])**2*sigma*T_s[i]**4))
-    elif (r_hs[i]!=None and r_hn[i]==None):
-        Lx_BB.append(np.pi*(r_hs[i])**2*sigma*T_s[i]**4)
-    elif (r_hs[i]==None and r_hn[i]!=None):
-        Lx_BB.append(np.pi*(r_hn[i])**2*sigma*T_n[i]**4)
+    if type_pulsar[i]!=4:
+        F_x_fil.append(F_x[i])
+        distance_fil.append(distance[i])
 
 Lx_abs_redshift=[]
-for i in range(len(F_x)):
-    Lx_abs_redshift.append(F_x[i]*4*np.pi*(distance[i]*3.086e19)**2)
+for i in range(len(F_x_fil)):
+    Lx_abs_redshift.append(F_x_fil[i]*4*np.pi*(distance_fil[i]*3.086e19)**2)
 
 #Plot the death line of the article from Mitra et al. (2019)
 Inertia=1e38
@@ -297,10 +317,13 @@ P_dot_B4_4e9=[(4.4e9/3.2e15)**2*(1/P_line[i]) for i in range(len(P_line))]
 #Edot
 Edot_obs,Edot_sim=[],[]
 for i in range(len(P)):
-    Edot_sim.append(4*np.pi**2*Inertia*P_dot[i]*P[i]**(-3))
+    Edot_sim.append(4*np.pi**2*Inertia*Pdot_noonlyX[i]*P_noonlyX[i]**(-3))
 
-for i in range(len(data_X2['P'])):
-    Edot_obs.append(4*np.pi**2*Inertia*data_X2['Pdot'][i]*data_X2['P'][i]**(-3))
+mask=((data_X2['Type'] != 4))
+data_X_noonlyX=data_X[mask]
+
+for i in range(len(data_X_noonlyX['P'])):
+    Edot_obs.append(4*np.pi**2*Inertia*data_X_noonlyX['Pdot'][i]*data_X_noonlyX['P'][i]**(-3))
 
 #KS test 1D python (all the data)
 #KS_test=kstest(P_dot,data_X['Pdot'])
@@ -427,10 +450,10 @@ plt.savefig(f'{path_data}histo_flux.pdf',dpi=300)
 plt.close()
 
 #Linear regression Lx=f(Edot) (obs)
-a_lx,b_lx,r_value,p_value,std_err=linregress(np.log10(Edot_obs),np.log10(data_X2['LX']))
+a_lx,b_lx,r_value,p_value,std_err=linregress(np.log10(Edot_obs),np.log10(data_X_noonlyX['LX']))
 reglinx = np.logspace(np.log10(min(Edot_obs)), np.log10(max(Edot_obs)), num=len(Edot_obs))
 regliny = 10**(a_lx * np.log10(reglinx) + b_lx)
-residuals_y= np.log10(data_X2['LX']) - np.log10(regliny)
+residuals_y= np.log10(data_X_noonlyX['LX']) - np.log10(regliny)
 sigma_y = np.sqrt(np.sum(residuals_y**2) / (len(Edot_obs) - 2))
 Sxx=np.sum((np.log10(Edot_obs) - np.mean(np.log10(Edot_obs)))**2)
 std_err_b=sigma_y*np.sqrt(1.0/len(Edot_obs)+((np.mean(np.log10(Edot_obs)))**2/Sxx))
