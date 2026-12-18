@@ -180,7 +180,8 @@ def create_CNN():
     x = layers.Conv2DTranspose(32, (3, 3), strides=2, activation='relu', padding='same')(x)
     x = layers.Conv2DTranspose(16, (3, 3), strides=2, activation='relu', padding='same')(x)
     x = layers.Conv2DTranspose(8, (3, 3), strides=2, activation='relu', padding='same')(x)
-    decoder_output = layers.Conv2D(1, (3, 3), activation='sigmoid', padding='same')(x)
+    #decoder_output = layers.Conv2D(1, (3, 3), activation='sigmoid', padding='same')(x) #Magnetar study
+    decoder_output = layers.Conv2D(1, (3, 3), activation='linear', padding='same')(x) #Normal pop
 
     #Decoder model
     decoder = models.Model(decoder_input, decoder_output)
@@ -426,7 +427,7 @@ def SBI_from_datafiles(prior,validation,show):
 
     #Validation part
     if (validation==True):
-        array_validation_5params,X_valid_PPdot_r,X_valid_PPdot_x=simulator(np.array([0.5,np.log10(2.75e8),129,0.45,34,np.log10(4e8),np.log10(3.8e4),1.4,12000,np.log10(1.8e6),1.5]))
+        array_validation_5params,X_valid_PPdot_r,X_valid_PPdot_x=simulator(np.array([0.5,np.log10(2.75e8),129,0.45,34,np.log10(2e8),np.log10(3.8e4),1.4,12000,np.log10(1.8e6),1.5]))
         print(array_validation_5params)
         #Get the density maps from the observations
         density_map_matPPdot_r=np.zeros((num_infer,32,32,1))
@@ -495,7 +496,7 @@ def SBI_from_datafiles(prior,validation,show):
             f.write(" ".join(map(str, best_estimate)) + "\n")
             f.write(" ".join(map(str, tolerance_less)) + "\n")
             f.write(" ".join(map(str, tolerance_more)) + "\n")
-        params_known=np.array([0.5,np.log10(2.75e8),129,0.45,34,np.log10(4e8),np.log10(3.8e4),1.4,12000,np.log10(1.8e6),1.5])
+        params_known=np.array([0.5,np.log10(2.75e8),129,0.45,34,np.log10(2e8),np.log10(3.8e4),1.4,12000,np.log10(1.8e6),1.5])
 
     #Comparison with observations part
     elif (validation==False):
