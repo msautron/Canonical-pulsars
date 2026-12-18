@@ -166,7 +166,7 @@ for i in range(int(len(data)/20)):
 
 P_noonlyX,Pdot_noonlyX=[],[]
 for i in range(len(P)):
-    if type_pulsar|i]!=4:
+    if type_pulsar[i]!=4:
         P_noonlyX.append(P[i])
         Pdot_noonlyX.append(P_dot[i])
 
@@ -316,11 +316,11 @@ P_dot_B4_4e9=[(4.4e9/3.2e15)**2*(1/P_line[i]) for i in range(len(P_line))]
 
 #Edot
 Edot_obs,Edot_sim=[],[]
-for i in range(len(P)):
+for i in range(len(P_noonlyX)):
     Edot_sim.append(4*np.pi**2*Inertia*Pdot_noonlyX[i]*P_noonlyX[i]**(-3))
 
 mask=((data_X2['Type'] != 4))
-data_X_noonlyX=data_X[mask]
+data_X_noonlyX=data_X2[mask]
 
 for i in range(len(data_X_noonlyX['P'])):
     Edot_obs.append(4*np.pi**2*Inertia*data_X_noonlyX['Pdot'][i]*data_X_noonlyX['P'][i]**(-3))
@@ -516,7 +516,7 @@ with open(f"{path_data}info_supp_obs.txt","a") as f:
 plt.figure(9)
 plt.scatter(Edot_sim,Lx_BB,c='green',s=5,marker='o',label=r'Sim, bolometric $L_X$')
 plt.scatter(Edot_sim,Lx_abs_redshift,c='red',s=5,marker='o',label='Simulation')
-plt.scatter(Edot_obs,data_X2['LX'],c='blue',s=5,marker='o',label='X-ray catalog of Xu et al. (2025)')
+plt.scatter(Edot_obs,data_X_noonlyX['LX'],c='blue',s=5,marker='o',label='X-ray catalog of Xu et al. (2025)')
 plt.plot(reglinx,regliny,linestyle='-',label=r'$\log$($L_X$) = %.2f $\log(\dot{E})$ + %.2f (obs)' % (a_lx, b_lx),c='blue')
 if (len(Edot_sim)>=2 and len(Lx_BB)>=2):
     plt.plot(reglinx2,regliny2,linestyle='-',label=r'$\log$($L_X$) = %.2f $\log(\dot{E})$ + %.2f (sim)' % (a_lx2, b_lx2),c='red')

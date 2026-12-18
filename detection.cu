@@ -466,10 +466,10 @@ void detection_X(void *params){
         sprintf(filename2,"%sx_file.txt",path);
 	sprintf(filename3,"%sx_file2.txt",path);
 	sprintf(filename4,"%sinfo_supp.txt",path);
-        PF_check=fopen(filename1,"w+");
-	x_file=fopen(filename2,"w+");
-	x_file2=fopen(filename3,"w+");
-	info_supp=fopen(filename4,"w+");
+        PF_check=fopen(filename1,"a+");
+	x_file=fopen(filename2,"a+");
+	x_file2=fopen(filename3,"a+");
+	info_supp=fopen(filename4,"a+");
 	for(np=0;np<part->Npulsars;np++){
 		if((part->Fx[np]>F_min_XMM && part->sky_XMM[np]==1) || (part->Fx[np]>F_min_chandra && part->sky_chandra[np]==1)){
 			count_X+=1;
@@ -645,16 +645,16 @@ int detection(void *params){ //check the flux of each pulsar and if the beam swe
         sprintf(filename8,"%sinfo_supp.txt",path);
 	sprintf(filename9,"%sinit_P_B.txt",path);
 	sprintf(filename10,"%sLgamma.txt",path);
-        gamma_peak_sep=fopen(filename1,"w+");
-	file_data=fopen(filename2,"w+");
-	Fg_flux=fopen(filename3,"w+");
-	save_tempo=fopen(filename4,"w+");
-	check_nb_orbit=fopen(filename5,"w+");
-	file_wint=fopen(filename6,"w+");
-	file_wr=fopen(filename7,"w+");
-	info_supp=fopen(filename8,"w+");
-	init_val=fopen(filename9,"w+");
-	get_Lgamma=fopen(filename10,"w+");
+        gamma_peak_sep=fopen(filename1,"a+");
+	file_data=fopen(filename2,"a+");
+	Fg_flux=fopen(filename3,"a+");
+	save_tempo=fopen(filename4,"a+");
+	check_nb_orbit=fopen(filename5,"a+");
+	file_wint=fopen(filename6,"a+");
+	file_wr=fopen(filename7,"a+");
+	info_supp=fopen(filename8,"a+");
+	init_val=fopen(filename9,"a+");
+	get_Lgamma=fopen(filename10,"a+");
 	//get_Bf=fopen("Bf_info.txt","a+");
 	//all_Bf=fopen("all_bf_pulsars.txt","a+");
 			
